@@ -4,7 +4,6 @@
 	import { CATALOG, TOTAL_COMPONENTS } from '../shared/catalog';
 	import './FAQ.css';
 
-	const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 	const CATEGORY_NAMES = [...new Set(CATALOG.map((item) => item.category))];
 	const CATEGORY_LIST =
 		CATEGORY_NAMES.length > 1
@@ -16,9 +15,7 @@
 	const QUESTIONS: { q: string; a: Part[] }[] = [
 		{
 			q: 'What is included in the library?',
-			a: [
-				`All ${TOTAL_COMPONENTS} components and backgrounds on this site, across ${WORDS[CATEGORY_NAMES.length] ?? CATEGORY_NAMES.length} categories: ${CATEGORY_LIST}. You can use all of it in personal and commercial projects, and it stays free.`
-			]
+			a: [`All ${TOTAL_COMPONENTS} components across ${CATEGORY_LIST} are free for personal and commercial projects.`]
 		},
 		{
 			q: 'What stack do the components use?',
@@ -52,7 +49,7 @@
 			q: 'Does it work with AI coding tools?',
 			a: [
 				'Yes. Every component has a Copy for AI menu with a ready-made prompt, your configured code and the full source, and the ',
-				{ text: 'MCP server', href: '/get-started/mcp-server' },
+				{ text: 'MCP server', href: '/get-started/mcp' },
 				' lets your agent install components for you.'
 			]
 		}
@@ -65,7 +62,7 @@
 	<div class="ln-faq-inner prox-faq-layout">
 		<div class="prox-faq-aside">
 			<h2 class="ln-faq-title">Questions, answered</h2>
-			<p class="ln-faq-sub">What's included and how the pieces fit together.</p>
+			<p class="ln-faq-sub">What's included and how to use it.</p>
 		</div>
 
 		<div class="prox-faq">

@@ -6,6 +6,7 @@
 		key: string;
 		label: string;
 		command: string;
+		target?: string;
 		icon?: Snippet;
 		note?: Snippet;
 	};
@@ -22,8 +23,12 @@
 				{item.label}
 			</span>
 			<span class="docs-cmd-line" class:is-block={item.command.includes('\n')}>
-				<code class="docs-cmd-code">{item.command}</code>
-				<CopyButton text={item.command} />
+				<code class="docs-cmd-code"
+					>{item.target ? `${item.command} ` : item.command}{#if item.target}<span class="docs-cmd-target"
+							>{item.target}</span
+						>{/if}</code
+				>
+				<CopyButton text={item.target ? `${item.command} ${item.target}` : item.command} />
 			</span>
 			{#if item.note}
 				<span class="docs-cmd-note">{@render item.note()}</span>

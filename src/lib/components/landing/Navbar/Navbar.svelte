@@ -8,21 +8,20 @@
 	import SearchDialog from '$lib/components/common/SearchDialog.svelte';
 	import ThemeToggle from '$lib/components/common/ThemeToggle.svelte';
 	import HugeIcon from '$lib/components/common/HugeIcon.svelte';
+	import Icon from '$lib/components/docs/preview/Icon.svelte';
+	import Preferences from './Preferences.svelte';
 	import { PRO_SECTIONS, proFreeCount } from '$lib/constants/pro';
 	import { proLinkProps } from '$lib/utils/pro';
-	import logoSvg from '$lib/assets/logo/svelte-bits-logo.svg?raw';
+	import Logo from '$lib/components/common/Logo.svelte';
 	import './Navbar.css';
 
 	type Props = { showDocs?: boolean };
 
 	let { showDocs = false }: Props = $props();
 
-	const DOCS_MATCHES = CATEGORIES.map((category) => `/${navSlug(category.name)}`).concat(['/c', '/favorites']);
+	const DOCS_MATCHES = ['/c', '/favorites', ...CATEGORIES.map((category) => `/${navSlug(category.name)}`)];
 
 	const NAV_LINKS = [{ label: 'Docs', to: '/get-started/introduction', match: DOCS_MATCHES }];
-
-	const GITHUB_PATH =
-		'M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12Z';
 
 	const stars = useStars();
 
@@ -30,6 +29,9 @@
 	let menuOpen = $state(false);
 	let searchOpen = $state(false);
 	let mobileFilter = $state('');
+	let headerEl = $state<HTMLElement | null>(null);
+	let menuButtonEl = $state<HTMLButtonElement | null>(null);
+	let mobileMenuEl = $state<HTMLElement | null>(null);
 	let linksEl = $state<HTMLElement | null>(null);
 	let highlightEl = $state<HTMLElement | null>(null);
 
@@ -84,6 +86,29 @@
 
 	const closeMenu = () => (menuOpen = false);
 
+	function handleMobileMenuKey(event: KeyboardEvent) {
+		if (event.defaultPrevented || event.isComposing) return;
+		const button = menuButtonEl;
+		if (!button) return;
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			menuOpen = false;
+			button.focus({ preventScroll: true });
+			return;
+		}
+		if (!showDocs || event.key !== 'Tab' || !mobileMenuEl) return;
+		const items = mobileMenuEl.querySelectorAll<HTMLElement>('a[href]:not([tabindex="-1"]), input');
+		const first = items[0];
+		const last = items[items.length - 1];
+		if (event.target === button && !event.shiftKey) {
+			event.preventDefault();
+			first?.focus();
+		} else if (event.target === (event.shiftKey ? first : last)) {
+			event.preventDefault();
+			button.focus({ preventScroll: true });
+		}
+	}
+
 	$effect(() => {
 		document.body.style.overflow = menuOpen ? 'hidden' : '';
 		return () => {
@@ -101,43 +126,57 @@
 	});
 
 	$effect(() => {
-		const onScroll = () => (scrolled = window.scrollY > 50);
+		if (!menuOpen) return;
+		const wide = window.matchMedia(`(min-width: ${showDocs ? 968 : 769}px)`);
+		const close = () => {
+			if (wide.matches) menuOpen = false;
+		};
+		wide.addEventListener('change', close);
+		return () => wide.removeEventListener('change', close);
+	});
+
+	$effect(() => {
+		if (!menuOpen) return;
+		const onKeyDown = (event: KeyboardEvent) => {
+			const target = event.target as Node | null;
+			if (!target || !(headerEl?.contains(target) || mobileMenuEl?.contains(target))) return;
+			handleMobileMenuKey(event);
+		};
+		document.addEventListener('keydown', onKeyDown);
+		return () => document.removeEventListener('keydown', onKeyDown);
+	});
+
+	$effect(() => {
+		if (showDocs) return;
+		const onScroll = () => (scrolled = window.scrollY > 8);
 		onScroll();
 		window.addEventListener('scroll', onScroll, { passive: true });
 		return () => window.removeEventListener('scroll', onScroll);
 	});
 
-	$effect(() => {
+	$effect.pre(() => {
 		void pathname;
-		const frame = requestAnimationFrame(() => {
-			const activeEl = getActiveEl();
-			if (activeEl) positionHighlight(activeEl);
-		});
-		return () => cancelAnimationFrame(frame);
-	});
-
-	$effect(() => {
-		if (!menuOpen) return;
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key === 'Escape') menuOpen = false;
-		};
-		window.addEventListener('keydown', onKey);
-		return () => window.removeEventListener('keydown', onKey);
+		const links = linksEl;
+		if (!links) return;
+		handleLinksLeave();
+		const observer = new ResizeObserver(handleLinksLeave);
+		observer.observe(links);
+		return () => observer.disconnect();
 	});
 </script>
 
-{#snippet githubIcon(size: number)}
-	<svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={GITHUB_PATH} /></svg>
-{/snippet}
-
-<header class="ln-navbar" class:ln-navbar-scrolled={scrolled} class:ln-navbar-docs={showDocs}>
+<header
+	bind:this={headerEl}
+	class="ln-navbar {showDocs ? 'ln-navbar-docs' : 'ln-navbar-landing'}"
+	class:ln-navbar-scrolled={scrolled}
+>
 	<div class="ln-navbar-inner">
 		<div class="ln-navbar-left">
 			<a href="/" class="ln-navbar-logo" aria-label="Svelte Bits home">
-				{@html logoSvg}
+				<Logo />
 			</a>
 
-			<span class="ln-navbar-divider">/</span>
+			<span class="ln-navbar-divider" aria-hidden="true">/</span>
 
 			<nav class="ln-navbar-links" bind:this={linksEl} onmouseleave={handleLinksLeave}>
 				<div class="ln-navbar-link-highlight" bind:this={highlightEl}></div>
@@ -162,53 +201,50 @@
 					onclick={() => (searchOpen = !searchOpen)}
 					aria-label="Search"
 				>
-					<svg
-						width="15"
-						height="15"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg
-					>
-					<span class="ln-navbar-search-text">Search...</span>
+					<Icon name="LuSearch" size={15} />
+					<span class="ln-navbar-search-text">Search components</span>
 					<kbd class="ln-navbar-kbd">/</kbd>
 				</button>
+
+				<Preferences onOpen={closeMenu} />
 			{/if}
 
-			<ThemeToggle />
+			<div class="ln-navbar-actions">
+				{#if showDocs}
+					<ThemeToggle />
+				{/if}
 
-			<a class="ln-navbar-github" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
-				{@render githubIcon(16)}
-				<span>{formattedStars}</span>
-			</a>
-
-			{#if showDocs}
-				<a {...proLinkProps('/', 'docs-navbar')} class="ln-navbar-pro ln-navbar-pro-docs">
-					<span class="ln-navbar-pro-label">React Bits Pro</span>
-					<svg
-						width="13"
-						height="13"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"><path d="M7 17 17 7" /><path d="M7 7h10v10" /></svg
-					>
+				<a
+					class="ln-navbar-github"
+					href={GITHUB_URL}
+					target="_blank"
+					rel="noopener noreferrer"
+					aria-label={`Svelte Bits on GitHub, ${formattedStars} stars`}
+				>
+					<Icon name="FaGithub" size={16} />
+					<span>{formattedStars}</span>
 				</a>
-			{/if}
+
+				{#if showDocs}
+					<a {...proLinkProps('/', 'docs-navbar')} class="ln-navbar-pro ln-navbar-pro-docs">
+						<span class="ln-navbar-pro-label">React Bits Pro</span>
+						<Icon name="ArrowUpRight" size={13} />
+					</a>
+				{/if}
+			</div>
 
 			<button
+				bind:this={menuButtonEl}
 				type="button"
 				class="ln-navbar-hamburger"
 				class:open={menuOpen}
-				onclick={() => (menuOpen = !menuOpen)}
+				onclick={(event) => {
+					if (!menuOpen) event.currentTarget.focus({ preventScroll: true });
+					menuOpen = !menuOpen;
+				}}
 				aria-label="Menu"
 				aria-expanded={menuOpen}
+				aria-controls={menuOpen ? 'mobile-navigation' : undefined}
 			>
 				<span></span>
 				<span></span>
@@ -217,13 +253,13 @@
 		</div>
 
 		{#if menuOpen && !showDocs}
-			<div class="ln-navbar-mobile-menu">
+			<div class="ln-navbar-mobile-menu" id="mobile-navigation">
 				{#each NAV_LINKS as { label, to } (to)}
 					<a class="ln-navbar-mobile-link" href={to} onclick={closeMenu}>{label}</a>
 				{/each}
 				<a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" class="ln-navbar-mobile-link" onclick={closeMenu}>
 					<span style="display: inline-flex; align-items: center; gap: 8px;">
-						{@render githubIcon(14)} GitHub
+						<Icon name="FaGithub" size={14} /> GitHub
 					</span>
 					<span style="opacity: 0.6;">{formattedStars}</span>
 				</a>
@@ -235,7 +271,7 @@
 {#if menuOpen && showDocs}
 	<div use:portal class="ln-navbar-mobile-layer">
 		<div class="ln-navbar-mobile-backdrop" onclick={closeMenu} role="presentation"></div>
-		<div class="ln-navbar-mobile-menu ln-navbar-mobile-menu-docs">
+		<div class="ln-navbar-mobile-menu ln-navbar-mobile-menu-docs" id="mobile-navigation" bind:this={mobileMenuEl}>
 			<div class="ln-navbar-mobile-scroll">
 				<a
 					class="sidebar-browse sidebar-browse--menu"
@@ -244,42 +280,14 @@
 					tabindex={onIndexPage ? -1 : undefined}
 					onclick={closeMenu}
 				>
-					<svg
-						class="sidebar-browse__icon"
-						width="14"
-						height="14"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-						><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect
-							width="7"
-							height="7"
-							x="14"
-							y="14"
-							rx="1"
-						/><rect width="7" height="7" x="3" y="14" rx="1" /></svg
-					>
+					<Icon name="LuLayoutGrid" size={14} class="sidebar-browse__icon" />
 					<span class="sidebar-browse__label">
 						{onIndexPage ? 'Viewing all components' : 'Browse all components'}
 					</span>
 				</a>
 
 				<label class="ln-navbar-mobile-filter">
-					<svg
-						width="14"
-						height="14"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg
-					>
+					<Icon name="LuSearch" size={14} />
 					<input
 						bind:value={mobileFilter}
 						placeholder={`Filter ${TOTAL_COMPONENTS} components...`}

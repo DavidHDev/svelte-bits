@@ -1,171 +1,60 @@
-/* Misc styles shared across landing + docs */
-
-/* Announcement bar (used in docs/landing if we ship one) */
-.announcement-bar {
-  max-width: 1440px;
-  width: calc(100% - 4em);
-  position: fixed;
-  bottom: 2em;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1000;
-  border-radius: var(--radius-sm);
-  background-color: var(--color-primary);
-  color: white;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 500;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  transition: transform 0.3s ease;
-  gap: 12px;
+.browse-card {
+  background-color: var(--bg-card);
+  transition: background-color var(--transition-base), border-color var(--transition-base), transform var(--dur-press) var(--ease-out), box-shadow var(--transition-base);
+  will-change: transform;
 }
 
-.announcement-content {
-  width: 100%;
-  text-align: left;
-  padding-right: 50px;
+:root[data-theme='light'] .browse-card {
+  box-shadow: var(--shadow-frame);
 }
 
-.announcement-link {
-  color: white;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  text-decoration-thickness: 1px;
-  transition: all 0.2s ease;
+.browse-card-well {
+  position: relative;
+  background-color: var(--bg-body);
 }
 
-.announcement-link:hover {
-  text-decoration-thickness: 2px;
-  opacity: 0.9;
-}
-
-.announcement-link:focus {
-  outline: 2px solid rgba(255, 255, 255, 0.3);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-
-.announcement-actions {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-}
-
-.announcement-share,
-.announcement-close {
-  background: none;
-  border: none;
-  color: white;
-  cursor: pointer;
-  padding: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50px;
-  transition:
-    background-color 0.2s ease,
-    border 0.2s ease;
-}
-
-.announcement-close {
+.browse-card-well::after {
+  content: '';
   position: absolute;
-  background-color: #111;
-  top: 16px;
-  right: 16px;
+  inset: 0;
+  z-index: 5;
+  border: 1px solid var(--preview-border);
+  border-radius: inherit;
+  pointer-events: none;
 }
 
-.announcement-share {
-  font-size: 12px;
-  white-space: nowrap;
-  gap: 4px;
+.browse-card-video {
   width: 100%;
-  border: 2px solid transparent;
-  background-color: #111;
-  padding: 8px 16px;
-  border-radius: 8px;
-  margin-top: 8px;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  pointer-events: none;
 }
 
-.announcement-share:hover {
-  border: 2px solid #111;
+.browse-card[data-item-key='Micro/ActivityRibbon'] .browse-card-video {
+  max-width: 320px;
+  margin-inline: auto;
 }
 
-.announcement-share:focus,
-.announcement-close:focus {
-  outline: 2px solid rgba(255, 255, 255, 0.3);
-  outline-offset: 2px;
-}
-
-.announcement-share-text {
-  display: inline;
-}
-
-@media (min-width: 768px) {
-  .announcement-bar {
-    padding: 16px;
-    font-size: 14px;
-    border-radius: 50px;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0;
-  }
-  .announcement-content {
-    flex: 1;
-    padding-right: 12px;
-  }
-  .announcement-actions {
-    width: auto;
-    gap: 8px;
-  }
-  .announcement-close {
-    position: static;
-  }
-  .announcement-share {
-    padding: 4px 8px;
-    gap: 4px;
-    font-size: 13px;
-    width: auto;
-    background-color: transparent;
-    border-radius: 50px;
-    margin-top: 0;
-  }
-  .announcement-share-text {
-    display: inline;
-  }
-}
-
-.announcement-padding {
-  padding-top: 48px;
-  transition: padding-top 0.3s ease;
-}
-
-/* Shared scrollbar styling for results / docs lists */
-.results-container::-webkit-scrollbar {
-  width: 8px;
-}
-
-.results-container::-webkit-scrollbar-track {
+.browse-card-empty {
   background: var(--bg-body);
 }
 
-.results-container::-webkit-scrollbar-thumb {
-  background: var(--border-primary);
-  border-radius: 4px;
+.browse-card:focus-visible {
+  outline-offset: -2px;
 }
 
-.results-container {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-primary) var(--bg-body);
+.browse-card:is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, var(--bg-card), var(--text-primary) 4%);
 }
 
-/* Background content glass effect (used by background showcase wrappers) */
+@media (prefers-reduced-motion: no-preference) {
+  .browse-card:active {
+    transform: scale(0.985);
+    transition-duration: var(--dur-press);
+  }
+}
+
 .bg-content-glass {
   -webkit-backdrop-filter: blur(20px) saturate(1.4);
   backdrop-filter: blur(20px) saturate(1.4);

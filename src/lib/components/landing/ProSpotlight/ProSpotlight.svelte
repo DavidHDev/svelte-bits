@@ -3,14 +3,14 @@
 	import HugeIcon from '$lib/components/common/HugeIcon.svelte';
 	import ProPillars from '$lib/components/common/Pro/ProPillars.svelte';
 	import { proLinkProps } from '$lib/utils/pro';
-	import { reveal } from '../shared/motion';
+	import Reveal from '../Reveal.svelte';
 	import './ProSpotlight.css';
 
 	const PLACEMENT = 'landing-pro-spotlight';
 </script>
 
 <section class="ln-prospot-section" aria-labelledby="ln-prospot-title">
-	<div class="ln-prospot-inner" use:reveal>
+	<Reveal class="ln-prospot-inner">
 		<header class="ln-prospot-header">
 			<div class="ln-prospot-copy">
 				<h2 id="ln-prospot-title">Also building with React?</h2>
@@ -27,5 +27,5 @@
 		</header>
 
 		<ProPillars placement="landing-pro" />
-	</div>
+	</Reveal>
 </section>

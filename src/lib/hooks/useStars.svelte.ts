@@ -2,49 +2,48 @@ import { getStarsCount } from '$lib/utils/stars';
 
 const CACHE_KEY = 'github_stars_cache';
 const CACHE_DURATION = 24 * 60 * 60 * 1000;
-const DEFAULT_STARS: string = '0';
+const DEFAULT_STARS = '430';
 
-/**
- * Reactive stars value. Fetches once per browser session,
- * caches in localStorage for 24 h, falls back to DEFAULT_STARS.
- */
+const readCache = () => {
+	try {
+		const { count, timestamp } = JSON.parse(localStorage.getItem(CACHE_KEY) as string) || {};
+		if (!count || count === 'NAN') return null;
+		return { stars: String(count), fresh: Date.now() - timestamp < CACHE_DURATION };
+	} catch {
+		return null;
+	}
+};
+
+let request: Promise<string | null> | null = null;
+
+const fetchStars = () => {
+	request ??= getStarsCount().then((count) => {
+		if (!count || count === 'NAN') return null;
+		try {
+			localStorage.setItem(CACHE_KEY, JSON.stringify({ count, timestamp: Date.now() }));
+		} catch {
+			return count;
+		}
+		return count;
+	});
+	return request;
+};
+
 export function useStars() {
 	let stars = $state<string>(DEFAULT_STARS);
 
-	if (typeof window !== 'undefined') {
-		(async () => {
-			try {
-				const cachedData = localStorage.getItem(CACHE_KEY);
-				if (cachedData) {
-					const { count, timestamp } = JSON.parse(cachedData);
-					const now = Date.now();
-					if (now - timestamp < CACHE_DURATION && count && count !== 'NAN') {
-						stars = count;
-						return;
-					}
-				}
-				const count = await getStarsCount();
-				if (count && count !== 'NAN') {
-					localStorage.setItem(
-						CACHE_KEY,
-						JSON.stringify({ count, timestamp: Date.now() })
-					);
-					stars = count;
-				}
-			} catch (err) {
-				console.error('Error fetching stars:', err);
-				const cachedData = localStorage.getItem(CACHE_KEY);
-				if (cachedData) {
-					try {
-						const { count } = JSON.parse(cachedData);
-						if (count && count !== 'NAN') stars = count;
-					} catch {
-						/* ignore */
-					}
-				}
-			}
-		})();
-	}
+	$effect(() => {
+		const cached = readCache();
+		if (cached) stars = cached.stars;
+		if (cached?.fresh) return;
+		let active = true;
+		fetchStars().then((count) => {
+			if (active && count) stars = count;
+		});
+		return () => {
+			active = false;
+		};
+	});
 
 	return {
 		get value() {

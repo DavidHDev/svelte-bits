@@ -1,19 +1,21 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
+	import { motion } from '$lib/motion.svelte';
+	import BackToTopEmoji, { setEmoji } from './BackToTopEmoji.svelte';
 
 	const MESSAGES = [
-		'🐴  Country roads, take me home!',
-		'🚀  To infinity and beyond!',
-		'🦾  Get to the choppa!',
-		'🚕  Grove Street, home...',
-		'🐉  Fus Ro Dah!',
-		'🍄  The princess is in another castle!',
-		'🦸‍♂️  Avengers, assemble!',
-		'🗡️  It’s dangerous to go alone! Take this.',
-		'📜  A wizard is never late.',
-		'💍  Foul Tarnished, in search of the Elden Ring!',
-		'🐊  See you later, alligator.',
-		'🔥  Dracarys!'
+		['🐴', 'Country roads, take me home!'],
+		['🚀', 'To infinity and beyond!'],
+		['🦾', 'Get to the choppa!'],
+		['🚕', 'Grove Street, home...'],
+		['🐉', 'Fus Ro Dah!'],
+		['🍄', 'The princess is in another castle!'],
+		['🦸‍♂️', 'Avengers, assemble!'],
+		['🗡️', 'It’s dangerous to go alone! Take this.'],
+		['📜', 'A wizard is never late.'],
+		['💍', 'Foul Tarnished, in search of the Elden Ring!'],
+		['🐊', 'See you later, alligator.'],
+		['🔥', 'Dracarys!']
 	];
 
 	let visible = $state(false);
@@ -21,12 +23,13 @@
 	function scrollToTop() {
 		if (!visible) return;
 		window.scrollTo(0, 0);
-		toast(MESSAGES[Math.floor(Math.random() * MESSAGES.length)]);
+		const [icon, message] = MESSAGES[Math.floor(Math.random() * MESSAGES.length)];
+		setEmoji(icon);
+		toast(message, { icon: BackToTopEmoji });
 	}
 
 	$effect(() => {
 		const onScroll = () => (visible = window.scrollY > 500);
-		onScroll();
 		window.addEventListener('scroll', onScroll);
 		return () => window.removeEventListener('scroll', onScroll);
 	});
@@ -36,6 +39,7 @@
 	type="button"
 	class="back-to-top"
 	class:is-visible={visible}
+	class:can-press={!motion.reduced}
 	aria-hidden={!visible}
 	tabindex={visible ? 0 : -1}
 	aria-label="Back to top"
@@ -73,7 +77,9 @@
 		backdrop-filter: var(--surface-ghost-blur);
 		-webkit-backdrop-filter: var(--surface-ghost-blur);
 		color: var(--text-primary);
+		font-size: 14px;
 		font-weight: 500;
+		line-height: 20px;
 		opacity: 0;
 		cursor: default;
 		right: calc(
@@ -97,7 +103,7 @@
 		cursor: pointer;
 	}
 
-	.back-to-top:active {
+	.back-to-top.can-press:active {
 		transform: scale(0.94);
 	}
 
@@ -134,12 +140,6 @@
 		.back-to-top,
 		.back-to-top.is-visible {
 			bottom: calc(84px + env(safe-area-inset-bottom));
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.back-to-top:active {
-			transform: none;
 		}
 	}
 </style>

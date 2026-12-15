@@ -8,7 +8,8 @@
 	import logo from '$lib/assets/logo/svelte-bits-logo.svg';
 	import mark from '$lib/assets/logo/svelte-bits-icon-logo.svg';
 	import { getPreviewStage } from './lib/componentProps.svelte';
-	import { DEMO_NARROW_WIDTH, demoModesFor, demoView } from './lib/demoModes';
+	import { DEMO_NARROW_WIDTH, demoModesFor, demoView, viewportIsNarrow } from './lib/demoModes';
+	import { motion } from '$lib/motion.svelte';
 	import { portal } from './lib/portal';
 	import { tooltip } from './lib/tooltip';
 
@@ -28,15 +29,16 @@
 
 	let rootEl = $state<HTMLDivElement | null>(null);
 	let localMode = $state(rememberedMode);
-	let narrow = $state(false);
+	let narrow = $state(viewportIsNarrow());
 	const target = $derived(demo ? demo.mode : localMode);
 	const view = $derived(demoView(target, narrow));
+	const initialView = demoView(stage?.demo?.mode ?? rememberedMode, viewportIsNarrow());
 
-	let shape = $state(demoView(rememberedMode, false));
-	let clip = $state(demoView(rememberedMode, false));
-	let shown = $state<string | null>(demoView(rememberedMode, false));
+	let shape = $state(initialView);
+	let clip = $state(initialView);
+	let shown = $state<string | null>(initialView);
 	let hidden = $state(false);
-	let current = demoView(rememberedMode, false);
+	let current = initialView;
 	let animateReady = false;
 	let timers: ReturnType<typeof setTimeout>[] = [];
 
@@ -68,7 +70,7 @@
 
 	$effect(() => () => timers.forEach(clearTimeout));
 
-	$effect(() => {
+	$effect.pre(() => {
 		stage?.demo?.setNarrow(narrow);
 	});
 
@@ -81,11 +83,12 @@
 
 	$effect.pre(() => {
 		const next = view;
-		if (next === current) return;
+		const reduced = motion.reduced;
+		if (next === current && !reduced) return;
 		current = next;
 		timers.forEach(clearTimeout);
 		shape = next;
-		if (!animateReady || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+		if (!animateReady || reduced) {
 			clip = next;
 			shown = next;
 			hidden = false;

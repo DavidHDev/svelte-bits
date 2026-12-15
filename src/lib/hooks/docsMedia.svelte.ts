@@ -1,5 +1,6 @@
+import { motion } from '$lib/motion.svelte';
+
 const DESKTOP_POINTER_QUERY = '(min-width: 968px) and (hover: hover) and (pointer: fine)';
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 type NetworkInformation = EventTarget & { saveData?: boolean; effectiveType?: string };
 
@@ -12,59 +13,43 @@ const connection = (): NetworkInformation | undefined => {
 	return nav.connection || nav.mozConnection || nav.webkitConnection;
 };
 
-const previewPreference = () => {
+const previewPreference = (requirePointer: boolean) => {
 	if (typeof window === 'undefined') return false;
 	const precisePointer = window.matchMedia(DESKTOP_POINTER_QUERY).matches;
-	const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
 	const info = connection();
 	const constrained = Boolean(info?.saveData) || ['slow-2g', '2g'].includes(info?.effectiveType ?? '');
-	return precisePointer && !reducedMotion && !constrained;
+	return (!requirePointer || precisePointer) && !constrained;
 };
 
-export function usePreviewMediaAllowed() {
-	let allowed = $state(previewPreference());
+export function usePreviewMediaAllowed({ requirePointer = true }: { requirePointer?: boolean } = {}) {
+	let allowed = $state(previewPreference(requirePointer));
 
 	$effect(() => {
 		const pointerQuery = window.matchMedia(DESKTOP_POINTER_QUERY);
-		const motionQuery = window.matchMedia(REDUCED_MOTION_QUERY);
 		const info = connection();
 		const update = () => {
-			allowed = previewPreference();
+			allowed = previewPreference(requirePointer);
 		};
 		pointerQuery.addEventListener('change', update);
-		motionQuery.addEventListener('change', update);
 		info?.addEventListener?.('change', update);
 		update();
 		return () => {
 			pointerQuery.removeEventListener('change', update);
-			motionQuery.removeEventListener('change', update);
 			info?.removeEventListener?.('change', update);
 		};
 	});
 
 	return {
 		get current() {
-			return allowed;
+			return allowed && !motion.reduced;
 		}
 	};
 }
 
 export function useReducedMotion() {
-	let reduced = $state(typeof window !== 'undefined' && window.matchMedia(REDUCED_MOTION_QUERY).matches);
-
-	$effect(() => {
-		const query = window.matchMedia(REDUCED_MOTION_QUERY);
-		const update = () => {
-			reduced = query.matches;
-		};
-		query.addEventListener('change', update);
-		update();
-		return () => query.removeEventListener('change', update);
-	});
-
 	return {
 		get current() {
-			return reduced;
+			return motion.reduced;
 		}
 	};
 }

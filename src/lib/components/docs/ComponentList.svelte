@@ -27,7 +27,7 @@
 	};
 
 	const CATEGORY_OPTIONS = [
-		'All Components',
+		'All components',
 		...CATEGORIES.filter((category) => category.name !== 'Get Started')
 			.map((category) => category.name)
 			.sort((a, b) => a.localeCompare(b))
@@ -36,22 +36,30 @@
 
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import gsap from 'gsap';
 	import { toast } from 'svelte-sonner';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import { ArrowDown01Icon, Cancel01Icon, Search01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
+	import {
+		ArrowDown01Icon,
+		Cancel01Icon,
+		GridViewIcon,
+		Search01Icon,
+		Sorting01Icon,
+		Tick02Icon,
+		Undo03Icon
+	} from '@hugeicons/core-free-icons';
 	import DocsMenu from '$lib/components/docs/preview/DocsMenu.svelte';
+	import Icon from '$lib/components/docs/preview/Icon.svelte';
+	import FavoriteToast from './FavoriteToast.svelte';
 	import { NEW_KEYS } from '$lib/constants/badges';
+	import { theme } from '$lib/theme.svelte';
 	import { rankComponentSearch } from '$lib/utils/componentSearch';
 	import { getSavedComponents, isComponentSaved, removeSavedComponent, toggleSavedComponent } from '$lib/utils/favorites';
 	import { usePreviewMediaAllowed } from '$lib/hooks/docsMedia.svelte';
 
-	const HEART_FILL = 'M12.001 4.52853C14.35 2.42 17.98 2.49 20.2426 4.75736C22.5053 7.02472 22.583 10.637 20.4786 12.993L11.9999 21.485L3.52138 12.993C1.41705 10.637 1.49571 7.01901 3.75736 4.75736C6.02157 2.49315 9.64519 2.41687 12.001 4.52853Z';
-	const HEART_LINE = 'M12.001 4.52853C14.35 2.42 17.98 2.49 20.2426 4.75736C22.5053 7.02472 22.583 10.637 20.4786 12.993L11.9999 21.485L3.52138 12.993C1.41705 10.637 1.49571 7.01901 3.75736 4.75736C6.02157 2.49315 9.64519 2.41687 12.001 4.52853ZM18.827 6.1701C17.3279 4.66794 14.9076 4.60701 13.337 6.01687L12.0019 7.21524L10.6661 6.01781C9.09098 4.60597 6.67506 4.66808 5.17157 6.17157C3.68183 7.66131 3.60704 10.0473 4.97993 11.6232L11.9999 18.6543L19.0201 11.6232C20.3935 10.0467 20.319 7.66525 18.827 6.1701Z';
+	const ALL_COMPONENTS = 'All components';
 	const SORT_NAME = 'A to Z';
 	const SORT_NEWEST = 'Newest';
-	const CARD_RADIUS = 16;
-	const CLEAR_APPEAR_DEBOUNCE_MS = 300;
+	const CARD_RADIUS = 22;
 
 	type Props = {
 		list: ComponentListEntry[];
@@ -82,19 +90,19 @@
 	const previewMedia = usePreviewMediaAllowed();
 
 	const initialSorting = untrack(() => sorting);
-	let sortMode = $state<string | null>(
-		initialSorting === 'newest' ? SORT_NEWEST : initialSorting === 'alphabetical' ? SORT_NAME : null
-	);
-	let selectedCategory = $state(CATEGORY_OPTIONS[0]);
+	const defaultSort = initialSorting === 'newest' ? SORT_NEWEST : initialSorting === 'alphabetical' ? SORT_NAME : null;
+	let sortMode = $state<string | null>(defaultSort);
+	let selectedCategory = $state(ALL_COMPONENTS);
 	let search = $state('');
-	let debouncedSearch = $state('');
 	let newOnly = $state(false);
 	let hoveredKey = $state<string | null>(null);
 	let savedSet = $state(new Set<string>());
 	let failedVideos = $state(new Set<string>());
-	let clearSlotEl = $state<HTMLElement | null>(null);
-	let clearBtnEl = $state<HTMLElement | null>(null);
+	let rootEl = $state<HTMLElement | null>(null);
+	let searchEl = $state<HTMLInputElement | null>(null);
 	const videoEls = new Map<string, HTMLVideoElement>();
+
+	const videoSuffix = $derived(theme.isLight ? '-light' : '');
 
 	const items = $derived.by(() => {
 		let arr = list.map(([key, meta]) => {
@@ -129,7 +137,7 @@
 
 	const filtered = $derived.by(() => {
 		const term = search.trim();
-		const all = !showCategoryFilter || selectedCategory === 'All Components';
+		const all = !showCategoryFilter || selectedCategory === ALL_COMPONENTS;
 		return items
 			.filter((item) => !item.hidden || revealsHidden(item, term))
 			.filter((item) => (all || item.categoryLabel === selectedCategory) && (!newOnly || item.isNewSinceLastVisit))
@@ -140,49 +148,11 @@
 	});
 
 	const directory = $derived([...filtered].sort((a, b) => a.title.localeCompare(b.title)));
-	const controlsDisabled = $derived(items.length === 0);
-	const hasCategoryFilter = $derived(showCategoryFilter && selectedCategory !== CATEGORY_OPTIONS[0]);
+	const hasCategoryFilter = $derived(showCategoryFilter && selectedCategory !== ALL_COMPONENTS);
 	const newSinceLastVisitCount = $derived(items.filter((item) => !item.hidden && item.isNewSinceLastVisit).length);
 	const hasActiveFilters = $derived(hasCategoryFilter || newOnly || search.trim().length > 0);
+	const canReset = $derived(hasActiveFilters || (showSortControl && sortMode !== defaultSort));
 	const showNewStatus = $derived(newSinceLastVisitCount > 0 && (!hasActiveFilters || newOnly));
-	const showClear = $derived(
-		!controlsDisabled && (hasCategoryFilter || newOnly || (debouncedSearch?.trim()?.length ?? 0) > 0)
-	);
-
-	$effect(() => {
-		const value = search;
-		const id = setTimeout(() => (debouncedSearch = value), CLEAR_APPEAR_DEBOUNCE_MS);
-		return () => clearTimeout(id);
-	});
-
-	let clearMounted = false;
-	$effect(() => {
-		const visible = showClear;
-		const slot = clearSlotEl;
-		const btn = clearBtnEl;
-		if (!slot || !btn) return;
-		if (!clearMounted) {
-			clearMounted = true;
-			if (!visible) return;
-		}
-		gsap.killTweensOf([slot, btn]);
-		if (visible) {
-			gsap
-				.timeline()
-				.to(slot, { width: 44, duration: 0.3, ease: 'power2.out' })
-				.fromTo(
-					btn,
-					{ scale: 0.6, opacity: 0 },
-					{ scale: 1, opacity: 1, duration: 0.25, ease: 'power2.out', force3D: true },
-					'<0.05'
-				);
-		} else {
-			gsap
-				.timeline()
-				.to(btn, { scale: 0, opacity: 0, duration: 0.15, ease: 'power2.in' })
-				.to(slot, { width: 0, duration: 0.25, ease: 'power2.inOut' }, '+=0');
-		}
-	});
 
 	$effect(() => {
 		const playing = previewMedia.current ? hoveredKey : null;
@@ -192,10 +162,40 @@
 		}
 	});
 
+	const scrollToList = () => {
+		if (window.scrollY > 0) rootEl?.scrollIntoView({ block: 'start', behavior: 'instant' });
+	};
+
+	function setSearch(value: string) {
+		search = value;
+		scrollToList();
+	}
+
+	function setCategory(value: string) {
+		selectedCategory = value;
+		scrollToList();
+	}
+
+	function setSort(value: string) {
+		sortMode = value;
+		scrollToList();
+	}
+
+	function toggleNewOnly() {
+		newOnly = !newOnly;
+		scrollToList();
+	}
+
+	function clearSearch() {
+		setSearch('');
+		searchEl?.focus({ preventScroll: true });
+	}
+
 	function clearFilters() {
-		search = '';
-		selectedCategory = CATEGORY_OPTIONS[0];
+		clearSearch();
+		selectedCategory = ALL_COMPONENTS;
 		newOnly = false;
+		sortMode = defaultSort;
 	}
 
 	function trackVideo(node: HTMLVideoElement, key: string) {
@@ -228,8 +228,7 @@
 		event.stopPropagation();
 		const { clientX, clientY } = event;
 		savedSet = new Set(removeSavedComponent(key));
-		(event.currentTarget as HTMLElement)?.blur();
-		requestAnimationFrame(() => setHoverToItemAtPoint(clientX, clientY));
+		if (event.detail) requestAnimationFrame(() => setHoverToItemAtPoint(clientX, clientY));
 	}
 
 	function toggleItem(event: MouseEvent, key: string, itemTitle: string) {
@@ -237,9 +236,7 @@
 		event.stopPropagation();
 		const { saved, list: next } = toggleSavedComponent(key);
 		savedSet = new Set(next);
-		if (saved) toast.success(`Added <${itemTitle.replace(/\s+/g, '')} /> to favorites`);
-		else toast.error(`Removed <${itemTitle.replace(/\s+/g, '')} /> from favorites`);
-		(event.currentTarget as HTMLElement)?.blur();
+		toast[saved ? 'success' : 'error'](FavoriteToast, { componentProps: { saved, title: itemTitle } });
 	}
 
 	onMount(() => {
@@ -257,46 +254,46 @@
 	});
 </script>
 
-{#snippet toolbarSelect(options: string[], value: string | null, onChange: (next: string) => void, width: string, extraClass: string)}
-	<div class="cl-select {extraClass}" style:--cl-select-w={width}>
-		<DocsMenu placement="bottom-start" gutter={8} minWidth={width}>
+{#snippet toolbarSelect(
+	options: string[],
+	value: string | null,
+	onChange: (next: string) => void,
+	label: string,
+	icon: typeof Search01Icon,
+	width: string
+)}
+	<div class="docs-catalog-picker" style:width>
+		<DocsMenu placement="bottom-start" gutter={8} minWidth={width} contentClass="docs-menu docs-catalog-menu">
 			{#snippet trigger({ props })}
-				<button
-					type="button"
-					class="docs-tool docs-select-trigger"
-					disabled={controlsDisabled}
-					data-disabled={controlsDisabled ? '' : undefined}
-					{...props}
-				>
+				<button type="button" class="docs-catalog-trigger" aria-label={label} {...props}>
+					<HugeiconsIcon {icon} size={15} strokeWidth={1.7} aria-hidden="true" />
 					<span data-part="value-text">{value}</span>
-					<HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.8} class="docs-tool-chevron" aria-hidden="true" />
+					<HugeiconsIcon icon={ArrowDown01Icon} size={13} strokeWidth={1.8} aria-hidden="true" />
 				</button>
 			{/snippet}
-			{#snippet children()}
-				{#each options as option (option)}
-					<button
-						type="button"
-						role="menuitemradio"
-						aria-checked={option === value}
-						data-part="item"
-						data-state={option === value ? 'checked' : 'unchecked'}
-						class="docs-menu-item"
-						onclick={() => onChange(option)}
-					>
-						{option}
-						{#if option === value}
-							<span class="docs-menu-check">
-								<HugeiconsIcon icon={Tick02Icon} size={16} strokeWidth={1.6} aria-hidden="true" />
-							</span>
-						{/if}
-					</button>
-				{/each}
-			{/snippet}
+			{#each options as option (option)}
+				<button
+					type="button"
+					role="menuitemradio"
+					aria-checked={option === value}
+					data-part="item"
+					data-state={option === value ? 'checked' : 'unchecked'}
+					class="docs-menu-item cl-menu-item"
+					onclick={() => onChange(option)}
+				>
+					{option}
+					{#if option === value}
+						<span class="cl-menu-check" data-part="item-indicator">
+							<HugeiconsIcon icon={Tick02Icon} size={14} strokeWidth={1.8} aria-hidden="true" />
+						</span>
+					{/if}
+				</button>
+			{/each}
 		</DocsMenu>
 	</div>
 {/snippet}
 
-<div class="category-page docs-catalog">
+<div class="category-page docs-catalog" bind:this={rootEl}>
 	<header class="docs-catalog-header page-transition-fade">
 		{#if title}
 			<div class="docs-catalog-heading">
@@ -305,69 +302,92 @@
 					{#if showNewStatus}
 						<button
 							type="button"
-							onclick={() => (newOnly = !newOnly)}
+							onclick={toggleNewOnly}
 							aria-pressed={newOnly}
 							title={newOnly ? 'Show all components' : 'Show new components'}
 						>
 							{newOnly ? filtered.length : newSinceLastVisitCount} new since your last visit
 						</button>
-					{:else if hasActiveFilters}
-						<span>{filtered.length} {filtered.length === 1 ? 'component' : 'components'} found</span>
+					{:else if items.length}
+						<span>
+							{filtered.length}
+							{filtered.length === 1 ? 'component' : 'components'}{hasActiveFilters ? ' found' : ''}
+						</span>
 					{/if}
 				</div>
 			</div>
 		{/if}
 
-		<div class="docs-catalog-toolbar cl-toolbar" style:opacity={controlsDisabled ? 0.5 : 1}>
-			<label class="docs-search" data-disabled={controlsDisabled ? '' : undefined}>
-				<HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={1.6} aria-hidden="true" />
-				<input
-					type="search"
-					bind:value={search}
-					placeholder="Search..."
-					aria-label="Search components"
-					disabled={controlsDisabled}
-					tabindex={controlsDisabled ? -1 : 0}
-				/>
-			</label>
+		{#if items.length > 0}
+			<div class="docs-catalog-controls" role="group" aria-label="Component filters">
+				{#if canReset}
+					<button
+						type="button"
+						class="docs-catalog-reset"
+						aria-label="Clear filters"
+						title="Clear filters"
+						onclick={clearFilters}
+					>
+						<HugeiconsIcon icon={Undo03Icon} size={15} strokeWidth={1.7} aria-hidden="true" />
+						<span>Clear filters</span>
+					</button>
+				{/if}
+				<div class="docs-catalog-toolbar">
+					<div class="docs-catalog-search">
+						<HugeiconsIcon icon={Search01Icon} size={15} strokeWidth={1.7} aria-hidden="true" />
+						<input
+							bind:this={searchEl}
+							type="search"
+							value={search}
+							oninput={(event) => setSearch(event.currentTarget.value)}
+							placeholder="Search components"
+							aria-label="Search components"
+						/>
+						{#if search}
+							<button type="button" aria-label="Clear search" onclick={clearSearch}>
+								<HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={1.8} aria-hidden="true" />
+							</button>
+						{/if}
+					</div>
 
-			{#if showCategoryFilter}
-				{@render toolbarSelect(CATEGORY_OPTIONS, selectedCategory, (next) => (selectedCategory = next), '180px', '')}
-			{/if}
+					<div class="docs-catalog-pickers">
+						{#if showCategoryFilter}
+							{@render toolbarSelect(CATEGORY_OPTIONS, selectedCategory, setCategory, 'Category', GridViewIcon, '158px')}
+						{/if}
 
-			{#if showSortControl}
-				{@render toolbarSelect([SORT_NAME, SORT_NEWEST], sortMode, (next) => (sortMode = next), '130px', 'cl-select--sort')}
-			{/if}
-
-			<div class="cl-clear-slot" bind:this={clearSlotEl} style="width: 0; overflow: hidden;">
-				<button
-					bind:this={clearBtnEl}
-					type="button"
-					aria-label="Clear filters"
-					class="docs-tool docs-tool--icon docs-clear"
-					onclick={clearFilters}
-					tabindex={showClear ? 0 : -1}
-					style:pointer-events={showClear ? 'auto' : 'none'}
-				>
-					<HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={1.6} aria-hidden="true" />
-				</button>
+						{#if showSortControl}
+							{@render toolbarSelect([SORT_NAME, SORT_NEWEST], sortMode, setSort, 'Sort by', Sorting01Icon, '108px')}
+						{/if}
+					</div>
+				</div>
 			</div>
-		</div>
+		{/if}
 	</header>
 
 	<div class="cl-body">
 		{#if filtered.length === 0}
-			<div class="cl-empty" role="status">
-				<p class="cl-empty-title">{items.length > 0 ? 'No results...' : 'Nothing here yet...'}</p>
-				<p class="cl-empty-text">
-					{items.length > 0 ? 'Try adjusting your filters' : 'Tap the heart on any component to save it'}
-				</p>
-				<div class="cl-empty-actions">
-					{#if items.length > 0}
-						<button type="button" class="cl-pill" onclick={clearFilters}>Clear Filters</button>
-					{:else}
-						<a href="/get-started/index" class="cl-pill cl-pill--link">Browse Components</a>
-					{/if}
+			<div class="docs-catalog-empty" role="status">
+				<div class="cl-empty-inner">
+					<span class="docs-catalog-empty-icon" aria-hidden="true">
+						{#if items.length}
+							<HugeiconsIcon icon={Search01Icon} size={22} />
+						{:else}
+							<Icon name="RiHeartLine" size={22} />
+						{/if}
+					</span>
+					<p class="cl-empty-title">{items.length > 0 ? 'No matching components' : 'No favorites yet'}</p>
+					<p class="cl-empty-text">
+						{items.length > 0
+							? 'Try a different search or clear the filters.'
+							: 'Select the heart on a component to save it here.'}
+					</p>
+					<div class="cl-empty-actions">
+						{#if items.length > 0}
+							<button type="button" class="cl-pill" onclick={clearFilters}>Clear filters</button>
+						{:else}
+							<a href="/get-started/index" class="cl-pill cl-pill--link">Browse components</a>
+						{/if}
+					</div>
 				</div>
 			</div>
 		{:else}
@@ -376,7 +396,7 @@
 					{@const isSaved = savedSet.has(item.key) || isComponentSaved(item.key)}
 					{@const hovered = hoveredKey === item.key}
 					{@const showVideo = Boolean(item.videoUrl) && !failedVideos.has(item.key)}
-					{@const base = item.videoUrl.replace(/\.(webm|mp4)$/i, '')}
+					{@const base = item.videoUrl.replace(/\.(webm|mp4)$/i, '') + (item.videoUrl ? videoSuffix : '')}
 					<div class="cl-cell">
 						<a
 							href={`${basePath}${item.path}`}
@@ -391,17 +411,20 @@
 							<div class="browse-card-media">
 								<div class="browse-card-well">
 									{#if showVideo}
-										<video
-											use:trackVideo={item.key}
-											loop
-											muted
-											playsinline
-											preload="metadata"
-											class="browse-card-video"
-										>
-											<source src={`${base}.webm`} type="video/webm" />
-											<source src={`${base}.mp4`} type="video/mp4" onerror={() => markFailed(item.key)} />
-										</video>
+										{#key base}
+											<video
+												use:trackVideo={item.key}
+												loop
+												muted
+												playsinline
+												preload="none"
+												poster={`${base}.webp`}
+												class="browse-card-video"
+											>
+												<source src={`${base}.webm`} type="video/webm" />
+												<source src={`${base}.mp4`} type="video/mp4" onerror={() => markFailed(item.key)} />
+											</video>
+										{/key}
 									{:else}
 										<div class="browse-card-empty" aria-hidden="true">
 											<span>{`<${item.title.replace(/\s+/g, '')} />`}</span>
@@ -422,34 +445,19 @@
 										style:pointer-events={hovered ? 'auto' : 'none'}
 										onclick={(event) => removeItem(event, item.key)}
 									>
-										<svg
-											width="13"
-											height="13"
-											viewBox="0 0 24 24"
-											fill="none"
-											stroke="currentColor"
-											stroke-width="2"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											aria-hidden="true"
-											><polyline points="3 6 5 6 21 6" /><path
-												d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
-											/><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></svg
-										>
+										<Icon name="FiTrash2" size={13} />
 									</button>
 								{:else if hasFavoriteButton}
 									<button
 										type="button"
 										class="cl-fav"
-										class:is-saved={isSaved}
 										aria-label={isSaved ? 'Remove from favorites' : 'Add to favorites'}
 										style:opacity={isSaved || hovered ? 1 : 0}
-										style:pointer-events={hovered ? 'auto' : 'none'}
+										style:pointer-events={isSaved || hovered ? 'auto' : 'none'}
+										style:color={isSaved ? '#fff' : 'rgba(255,255,255,0.85)'}
 										onclick={(event) => toggleItem(event, item.key, item.title)}
 									>
-										<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-											<path d={isSaved ? HEART_FILL : HEART_LINE} />
-										</svg>
+										<Icon name={isSaved ? 'RiHeartFill' : 'RiHeartLine'} size={13} />
 									</button>
 								{/if}
 							</div>
@@ -479,44 +487,34 @@
 </div>
 
 <style>
-	.cl-toolbar {
+	:where(.docs-catalog-picker) {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		gap: 8px;
+		gap: 6px;
+		position: relative;
+	}
+
+	:where(.docs-catalog-trigger) {
 		width: 100%;
-		flex-shrink: 0;
+		justify-content: space-between;
+		text-align: start;
+		user-select: none;
 	}
 
-	.cl-select {
-		width: 100%;
+	.cl-menu-item {
+		justify-content: space-between;
+		line-height: 20px;
 	}
 
-	.cl-clear-slot {
-		display: none;
+	.cl-menu-check {
+		display: flex;
 		align-items: center;
-		justify-content: flex-end;
-		flex-shrink: 0;
+		justify-content: center;
 	}
 
-	@media (min-width: 768px) {
-		.cl-toolbar {
-			flex-direction: row;
-			gap: 0;
-			width: auto;
-		}
-
-		.cl-select {
-			width: var(--cl-select-w);
-		}
-
-		.cl-select--sort {
-			margin-left: 8px;
-		}
-
-		.cl-clear-slot {
-			display: flex;
-		}
+	.cl-menu-check :global(svg) {
+		width: 16px;
+		height: 16px;
 	}
 
 	.cl-body {
@@ -527,7 +525,8 @@
 	.cl-grid {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		grid-auto-rows: 276px;
+		grid-auto-rows: 272px;
+		column-gap: 12px;
 	}
 
 	@container (min-width: 480px) {
@@ -543,47 +542,26 @@
 	}
 
 	.cl-cell {
-		padding: 0 16px 16px 0;
+		padding-bottom: 12px;
 		min-width: 0;
-	}
-
-	@container (max-width: 479px) {
-		.cl-cell {
-			padding-right: 0;
-		}
-	}
-
-	@container (min-width: 480px) and (max-width: 699px) {
-		.cl-cell:nth-child(2n) {
-			padding-right: 0;
-		}
-	}
-
-	@container (min-width: 700px) {
-		.cl-cell:nth-child(3n) {
-			padding-right: 0;
-		}
 	}
 
 	.browse-card {
 		display: block;
 		padding: 6px;
 		overflow: hidden;
-		border: 1px solid transparent;
-		background-color: var(--surface-ghost-track);
-		box-shadow: var(--surface-ghost-highlight);
 		text-decoration: none;
 	}
 
 	.browse-card-media {
 		position: relative;
 		overflow: hidden;
-		border-radius: 12px;
+		border-radius: 16px;
 	}
 
 	.browse-card-well {
 		height: 190px;
-		border-radius: 12px;
+		border-radius: 16px;
 		overflow: hidden;
 	}
 
@@ -596,16 +574,12 @@
 
 	.browse-card-empty span {
 		padding: 0 16px;
-		color: rgba(255, 255, 255, 0.3);
+		color: var(--text-muted);
 		font-family: 'Geist Mono', monospace;
 		font-size: 12px;
 		font-weight: 500;
 		letter-spacing: -0.2px;
 		text-align: center;
-	}
-
-	:global(:root[data-theme='light']) .browse-card-empty span {
-		color: rgba(24, 24, 27, 0.35);
 	}
 
 	.cl-badge {
@@ -622,7 +596,7 @@
 		-webkit-backdrop-filter: var(--surface-ghost-blur);
 		color: var(--new-badge-text);
 		font-size: 10px;
-		font-weight: 600;
+		font-weight: 500;
 		line-height: 1;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
@@ -665,8 +639,13 @@
 		pointer-events: auto !important;
 	}
 
-	.cl-fav.is-saved {
-		color: var(--color-primary);
+	@media (hover: none), (pointer: coarse) {
+		.cl-fav {
+			width: 36px;
+			height: 36px;
+			opacity: 1 !important;
+			pointer-events: auto !important;
+		}
 	}
 
 	.cl-fav--delete:hover {
@@ -682,25 +661,20 @@
 		margin: 0;
 		color: var(--text-primary);
 		font-size: 14.5px;
-		font-weight: 600;
+		font-weight: 500;
 		line-height: 1.25;
 		letter-spacing: -0.25px;
 	}
 
 	.cl-card-category {
-		margin: 5px 0 0;
+		margin: 3px 0 0;
 		color: var(--text-dimmed);
-		font-size: 11px;
+		font-size: 12px;
 		font-weight: 500;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
 	}
 
-	.cl-empty {
+	.cl-empty-inner {
 		position: relative;
-		margin-top: 6em;
-		padding: 24px;
-		text-align: center;
 	}
 
 	.cl-empty-title {
@@ -711,9 +685,9 @@
 	}
 
 	.cl-empty-text {
-		margin: 0 0 32px;
+		margin: 0 0 24px;
 		color: var(--text-muted);
-		font-size: 16px;
+		font-size: 15px;
 	}
 
 	.cl-empty-actions {
@@ -727,15 +701,13 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		height: 36px;
+		height: 42px;
 		padding: 0 16px;
 		border: 1px solid transparent;
 		border-radius: 10px;
-		background: var(--surface-ghost-track);
-		backdrop-filter: var(--surface-ghost-blur);
-		-webkit-backdrop-filter: var(--surface-ghost-blur);
-		color: var(--text-primary);
-		font-size: 13px;
+		background: var(--color-primary);
+		color: var(--text-on-accent);
+		font-size: 14px;
 		font-weight: 500;
 		cursor: pointer;
 		transition:
@@ -744,12 +716,11 @@
 	}
 
 	.cl-pill--link {
-		padding: 0 24px;
 		line-height: 0;
 	}
 
 	.cl-pill:hover {
-		background: var(--surface-ghost-hover);
+		opacity: 0.9;
 	}
 
 	.cl-pill:active {

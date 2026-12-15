@@ -10,6 +10,7 @@
 	import { createSpringValue } from '$lib/utils/springValue';
 	import { easeOutExpo, shift } from '$lib/utils/docsTransitions';
 	import { portal } from '$lib/components/docs/preview/lib/portal';
+	import { theme } from '$lib/theme.svelte';
 
 	const SCROLL_OFFSET = 100;
 	const BOTTOM_ENTER_PX = 8;
@@ -31,6 +32,7 @@
 	let pickerTip = $state<{ label: string; x: number; y: number } | null>(null);
 	let isAtTop = $state(true);
 	let isAtBottom = $state(false);
+	let previewBounds: DOMRect | undefined;
 	let showTimer: ReturnType<typeof setTimeout> | undefined;
 	let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -49,6 +51,7 @@
 	});
 
 	const pathname = $derived(page.url.pathname);
+	const videoSuffix = $derived(theme.isLight ? '-light' : '');
 	const filterQuery = $derived(sidebarFilter.trim().toLowerCase());
 	const focusSlug = $derived(pathname.match(/^\/c\/([^/]+)/)?.[1] ?? null);
 	const basePath = $derived(focusSlug ? '/c' : '');
@@ -128,18 +131,19 @@
 		if (isOutOfView) {
 			container.scrollTo({
 				top: container.scrollTop + (elementRect.top - containerRect.top) - SCROLL_OFFSET,
-				behavior: 'smooth'
+				behavior: reduced.current ? 'instant' : 'smooth'
 			});
 		}
 	}
 
 	function updatePreviewPosition(event: MouseEvent | FocusEvent) {
 		const target = event.currentTarget as HTMLElement;
-		const itemRect = target.getBoundingClientRect();
-		const sidebarRect = navEl?.getBoundingClientRect();
+		if (event.type !== 'mousemove') previewBounds = target.closest('nav')?.getBoundingClientRect();
+		const sidebarRect = previewBounds;
+		const itemRect = event.type === 'focus' ? target.getBoundingClientRect() : null;
 		const mouse = event as MouseEvent;
-		const pointerX = mouse.clientX || itemRect.left + itemRect.width / 2;
-		const pointerY = mouse.clientY || itemRect.top + itemRect.height / 2;
+		const pointerX = itemRect ? itemRect.left + itemRect.width / 2 : mouse.clientX;
+		const pointerY = itemRect ? itemRect.top + itemRect.height / 2 : mouse.clientY;
 		const sidebarLeft = sidebarRect?.left ?? 16;
 		const sidebarWidth = sidebarRect?.width ?? 256;
 		const sidebarRight = sidebarRect?.right ?? sidebarLeft + sidebarWidth;
@@ -236,7 +240,7 @@
 	});
 </script>
 
-<nav class="sidebar" bind:this={navEl} aria-label="Docs navigation">
+<nav class="sidebar" bind:this={navEl} aria-label="Documentation">
 	<a
 		href="/get-started/index"
 		class="sidebar-browse"
@@ -421,10 +425,12 @@
 					in:shift={{ scale: 1.025, blur: 9, duration: 480, reduce: reduced.current, easing: easeOutExpo }}
 					out:shift={{ scale: 0.985, blur: 7, duration: 480, reduce: reduced.current, easing: easeOutExpo }}
 				>
-					<video autoplay loop muted playsinline preload="metadata">
-						<source src={`${preview.videoBase}.webm`} type="video/webm" />
-						<source src={`${preview.videoBase}.mp4`} type="video/mp4" onerror={clearPreview} />
-					</video>
+					{#key `${preview.videoBase}${videoSuffix}`}
+						<video autoplay loop muted playsinline preload="metadata" poster={`${preview.videoBase}${videoSuffix}.webp`}>
+							<source src={`${preview.videoBase}${videoSuffix}.webm`} type="video/webm" />
+							<source src={`${preview.videoBase}${videoSuffix}.mp4`} type="video/mp4" onerror={clearPreview} />
+						</video>
+					{/key}
 				</div>
 			{/key}
 		</div>
@@ -440,14 +446,21 @@
 {/if}
 
 <style>
-	.sidebar {
+	:where(.sidebar) {
 		position: fixed;
-		top: calc(var(--docs-header-height) + 16px);
-		left: 16px;
-		z-index: 2;
-		height: calc(100vh - var(--docs-header-height) - 32px);
-		width: 256px;
+		top: var(--docs-header-height);
+		left: var(--docs-inline-gutter);
+		bottom: var(--docs-rail-gutter);
+		width: 0;
+		max-width: 256px;
+		padding: 0;
 		overflow: hidden;
+	}
+
+	@media (min-width: 768px) {
+		:where(.sidebar) {
+			width: 256px;
+		}
 	}
 
 	.sidebar-browse__track {
@@ -467,24 +480,23 @@
 		display: block;
 	}
 
-	.sidebar-category-list {
+	:where(.sidebar-category-list) {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: 0.5rem;
 	}
 
-	.sidebar-category .category-name {
-		margin: 16px 0 8px;
+	:where(.sidebar-category .category-name) {
+		margin: 16px 0 0;
 	}
 
-	.sidebar-category .category-name.is-first {
+	:where(.sidebar-category .category-name.is-first) {
 		margin-top: 0;
 	}
 
-	.sidebar-link-stack {
+	:where(.sidebar-link-stack) {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		position: relative;
+		gap: 0.5rem;
 	}
 </style>

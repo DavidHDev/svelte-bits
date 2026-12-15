@@ -114,7 +114,7 @@
 		aria-valuenow={Math.round(current)}
 		data-dragging={dragging ? '' : undefined}
 		style:top="{frame.top + HANDLE_INSET}px"
-		style:left="{frame.left + current}px"
+		style:--handle-left="{frame.left + current}px"
 		style:height="{Math.max(0, frame.height - HANDLE_INSET * 2)}px"
 		onpointerdown={onPointerDown}
 		onpointermove={onPointerMove}

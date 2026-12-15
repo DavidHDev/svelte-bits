@@ -4,7 +4,8 @@
 	import CodeSection from './CodeSection.svelte';
 	import CodeCopyButton from './CodeCopyButton.svelte';
 	import DocsMenu from './DocsMenu.svelte';
-	import Icon from './Icon.svelte';
+	import HugeiconsIcon from '$lib/components/common/HugeIcon.svelte';
+	import { ArrowDown01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 	import { tooltip } from './lib/tooltip';
 	import { cliCommandFor, generateDependencyCommands, installation, type CliTool } from './lib/installation.svelte';
 
@@ -102,6 +103,30 @@
 
 </script>
 
+{#snippet optionGroup(label: string, options: readonly string[], value: string, onChange: (value: string) => void)}
+	<div class="docs-menu-group" role="group" aria-label={label} data-part="item-group">
+		<div class="docs-menu-label" data-part="item-group-label">{label}</div>
+		{#each options as option (option)}
+			<button
+				type="button"
+				role="menuitemradio"
+				aria-checked={value === option}
+				data-part="item"
+				data-state={value === option ? 'checked' : 'unchecked'}
+				class="docs-menu-item"
+				onclick={() => onChange(option)}
+			>
+				{option}
+				{#if value === option}
+					<span data-part="item-indicator" data-state="checked">
+						<HugeiconsIcon icon={Tick02Icon} size={15} strokeWidth={1.8} aria-hidden="true" />
+					</span>
+				{/if}
+			</button>
+		{/each}
+	</div>
+{/snippet}
+
 {#if inRegistry || hasManual}
 	<CodeSection title="Install" class="cli-install">
 		{#snippet actions()}
@@ -137,52 +162,26 @@
 						{/if}
 					</div>
 				</div>
-				<DocsMenu placement="bottom-start" gutter={8} minWidth="" contentClass="install-options-menu" fluid={false}>
+				<DocsMenu placement="bottom-end" gutter={8} minWidth="180px" contentClass="docs-menu docs-choice-menu" zIndex={1600}>
 					{#snippet trigger({ props })}
-						<button type="button" class="install-options-trigger" aria-label="Choose installation options" {...props}>
+						<button
+							type="button"
+							class="docs-choice-trigger install-options-trigger"
+							aria-label="Choose installation options"
+							{...props}
+						>
 							<span>{pkg}</span>
 							{#if mode === 'cli'}
 								<span class="install-options-dot" aria-hidden="true">·</span>
 								<span>{cliLib}</span>
 							{/if}
-							<Icon name="TbChevronDown" />
+							<HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.8} aria-hidden="true" />
 						</button>
 					{/snippet}
-					{#snippet children()}
-						<div class="install-options-label">Package manager</div>
-						{#each PKG_ORDER as manager (manager)}
-							<button
-								type="button"
-								role="menuitem"
-								data-part="item"
-								class="install-options-item"
-								onclick={() => (installation.packageManager = manager)}
-							>
-								<span>{manager}</span>
-								{#if pkg === manager}
-									<Icon name="TbCheck" />
-								{/if}
-							</button>
-						{/each}
-						{#if mode === 'cli'}
-							<div class="install-options-separator" role="separator"></div>
-							<div class="install-options-label">Registry</div>
-							{#each CLI_TOOLS as tool (tool)}
-								<button
-									type="button"
-									role="menuitem"
-									data-part="item"
-									class="install-options-item"
-									onclick={() => (installation.cliTool = tool)}
-								>
-									<span>{tool}</span>
-									{#if cliLib === tool}
-										<Icon name="TbCheck" />
-									{/if}
-								</button>
-							{/each}
-						{/if}
-					{/snippet}
+					{@render optionGroup('Package manager', PKG_ORDER, pkg, (value) => (installation.packageManager = value as PackageManager))}
+					{#if mode === 'cli'}
+						{@render optionGroup('Registry', CLI_TOOLS, cliLib, (value) => (installation.cliTool = value as CliTool))}
+					{/if}
 				</DocsMenu>
 				<CodeCopyButton codeString={currentCommand} />
 			</div>

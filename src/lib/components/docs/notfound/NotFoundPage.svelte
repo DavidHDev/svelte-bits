@@ -8,6 +8,7 @@
 	import CategoryGallery from './CategoryGallery.svelte';
 	import { createPreviewSpring } from './previewSpring';
 	import { theme as colorTheme } from '$lib/theme.svelte';
+	import { motion } from '$lib/motion.svelte';
 	import { suggestComponents } from '$lib/utils/routeMatch';
 	import markup from './404.svg?raw';
 	import './not-found.css';
@@ -22,8 +23,8 @@
 	const STAGE_SCALE = 0.56;
 
 	const PALETTES = {
-		dark: { color: '#ffe0cc', glowColor: '#ff8a4c', bend: 0.5, glow: 0.2 },
-		light: { color: '#ff5a1f', glowColor: '#ffb089', bend: 0.45, glow: 0.42 }
+		dark: { color: '#fafafa', glowColor: '#b7b7bf', bend: 0.5, glow: 0.2 },
+		light: { color: '#26262a', glowColor: '#77777f', bend: 0.45, glow: 0.42 }
 	};
 
 	const CATEGORY_LINKS = [
@@ -48,14 +49,12 @@
 		[240, 1]
 	];
 
-	const prefersReducedMotion = () =>
-		typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-
 	const mode = $derived<'dark' | 'light'>(colorTheme.isLight ? 'light' : 'dark');
 	const palette = $derived(PALETTES[mode]);
-	let reducedMotion = $state(prefersReducedMotion());
-	let entering = $state(!prefersReducedMotion());
-	let power = $state(0);
+	const reducedMotion = $derived(motion.reduced);
+	const startReduced = typeof window !== 'undefined' && motion.reduced;
+	let entering = $state(!startReduced);
+	let power = $state(startReduced ? 1 : 0);
 	let hoveredCategory = $state<string | null>(null);
 	let focusedCategory = $state<string | null>(null);
 	let galleryCategory = $state<string | null>(null);
@@ -133,29 +132,16 @@
 	function play(sequence: [number, number][]) {
 		timers.forEach(clearTimeout);
 		timers = [];
-		if (prefersReducedMotion()) {
-			power = sequence[sequence.length - 1][1];
-			return;
-		}
 		sequence.forEach(([at, level]) => {
 			timers.push(setTimeout(() => (power = level), at));
 		});
 	}
 
 	$effect(() => {
-		const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-		const sync = () => {
-			reducedMotion = query.matches;
-			if (query.matches) entering = false;
-			timers.forEach(clearTimeout);
-			timers = [];
-			power = 1;
-		};
-		query.addEventListener('change', sync);
-		return () => query.removeEventListener('change', sync);
-	});
-
-	$effect(() => {
+		if (reducedMotion) {
+			entering = false;
+			return;
+		}
 		const timeout = setTimeout(() => (entering = false), 1900);
 		return () => clearTimeout(timeout);
 	});
@@ -172,7 +158,8 @@
 	});
 
 	$effect(() => {
-		play(BOOT);
+		if (entering && !reducedMotion) play(BOOT);
+		else power = 1;
 		return () => timers.forEach(clearTimeout);
 	});
 
@@ -207,7 +194,6 @@
 	class="nf"
 	data-entering={entering ? '' : undefined}
 	data-preview={previewActive ? '' : undefined}
-	style:--nf-power={power}
 >
 	<Navbar showDocs />
 
@@ -229,23 +215,25 @@
 						<path d={MARK_PATH} />
 					</svg>
 					{#if ElectricLogo}
-						<ElectricLogo
-							onRender={reflectElectricity}
-							src={MARK_SRC}
-							theme={mode}
-							color={palette.color}
-							glowColor={palette.glowColor}
-							bend={palette.bend}
-							glow={palette.glow}
-							intensity={power}
-							interactive={!reducedMotion}
-							speed={reducedMotion ? 0 : 1.8}
-							arcs={reducedMotion ? 0 : 0.55}
-							flicker={reducedMotion ? 0 : 0.3}
-							scale={STAGE_SCALE}
-							thickness={1.6}
-							cursorRadius={90}
-						/>
+						{#key reducedMotion}
+							<ElectricLogo
+								onRender={reflectElectricity}
+								src={MARK_SRC}
+								theme={mode}
+								color={palette.color}
+								glowColor={palette.glowColor}
+								bend={palette.bend}
+								glow={palette.glow}
+								intensity={power}
+								interactive={!reducedMotion}
+								speed={reducedMotion ? 0 : 1.8}
+								arcs={reducedMotion ? 0 : 0.55}
+								flicker={reducedMotion ? 0 : 0.3}
+								scale={STAGE_SCALE}
+								thickness={1.6}
+								cursorRadius={90}
+							/>
+						{/key}
 					{/if}
 				</div>
 			</div>

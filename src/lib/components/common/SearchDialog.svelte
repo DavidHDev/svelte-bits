@@ -1,10 +1,11 @@
-<script lang="ts">
-	import { goto } from '$app/navigation';
-	import { tick } from 'svelte';
-	import { HugeiconsIcon } from '@hugeicons/svelte';
+<script module lang="ts">
 	import {
+		ArrowDown01Icon,
+		ArrowRight01Icon,
 		ArrowTurnBackwardIcon,
-		File01Icon,
+		ArrowUp01Icon,
+		Cancel01Icon,
+		DashboardSquare01Icon,
 		Image01Icon,
 		Motion01Icon,
 		MousePointerClickIcon,
@@ -15,10 +16,109 @@
 	import { CATEGORIES } from '$lib/constants/categories';
 	import { METADATA_BY_PATH, navSlug } from '$lib/constants/docsNav';
 	import { getComponentMatchLabel, rankComponentSearch } from '$lib/utils/componentSearch';
-	import { portal } from '$lib/components/docs/preview/lib/portal';
-	import './SearchDialog.css';
 
-	type Result = { categoryName: string; componentName: string; matchLabel: string; score: number };
+	type IconNode = typeof Search01Icon;
+
+	type Item = {
+		name: string;
+		href: string;
+		icon: IconNode;
+		category?: string;
+		description?: string;
+		tags?: string[];
+		context?: string;
+	};
+
+	type Group = { title: string; items: Item[]; grid?: boolean };
+
+	const RECENTS_KEY = 'sveltebits:search-recents';
+	const MAX_RECENTS = 5;
+
+	const readPreference = <T,>(key: string, fallback: T): T => {
+		try {
+			return JSON.parse(localStorage.getItem(key) as string) ?? fallback;
+		} catch {
+			return fallback;
+		}
+	};
+
+	const savePreference = (key: string, value: unknown) => {
+		try {
+			localStorage.setItem(key, JSON.stringify(value));
+		} catch {
+			return;
+		}
+	};
+
+	const categoryIcons: Record<string, IconNode> = {
+		'Text Animations': TextFontIcon,
+		Animations: Motion01Icon,
+		Components: PuzzleIcon,
+		Micro: MousePointerClickIcon,
+		Backgrounds: Image01Icon
+	};
+
+	const categories = CATEGORIES.filter((category) => category.name !== 'Get Started');
+
+	const shortcuts: Item[] = [
+		{ name: 'All components', href: '/get-started/index', icon: DashboardSquare01Icon },
+		...categories.map(({ name }) => ({ name, href: '/c/' + navSlug(name), icon: categoryIcons[name] }))
+	];
+
+	const components: Item[] = categories.flatMap(({ name: category, subcategories }) =>
+		subcategories.map((name) => {
+			const href = '/' + navSlug(category) + '/' + navSlug(name);
+			const metadata = METADATA_BY_PATH.get(href)?.meta;
+			return {
+				name,
+				href,
+				category,
+				description: metadata?.description,
+				tags: metadata?.tags,
+				icon: categoryIcons[category]
+			};
+		})
+	);
+
+	function searchComponents(query: string): Item[] {
+		const results: (Item & { score: number })[] = [];
+		for (const item of components) {
+			const match = rankComponentSearch(item, query);
+			if (match)
+				results.push({
+					...item,
+					context: getComponentMatchLabel(item.category as string, match.type),
+					score: match.score
+				});
+		}
+		return results.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)).slice(0, 8);
+	}
+
+	function getGroups(query: string, history: string[]): Group[] {
+		if (!query) {
+			const recents = history
+				.map((href) => components.find((item) => item.href === href))
+				.filter((item): item is Item => Boolean(item));
+			return [
+				{ title: 'Recent', items: recents },
+				{ title: 'Jump to', items: shortcuts, grid: true }
+			];
+		}
+		return [{ title: 'Svelte Bits', items: searchComponents(query) }];
+	}
+
+	const readHistory = () => {
+		const saved = readPreference<unknown>(RECENTS_KEY, []);
+		return Array.isArray(saved)
+			? saved.filter((href): href is string => typeof href === 'string').slice(0, MAX_RECENTS)
+			: [];
+	};
+</script>
+
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { HugeiconsIcon } from '@hugeicons/svelte';
+	import './SearchDialog.css';
 
 	type Props = {
 		isOpen?: boolean;
@@ -28,252 +128,216 @@
 
 	let { isOpen = false, onClose, onToggle }: Props = $props();
 
-	const CATEGORY_ICONS: Record<string, typeof Search01Icon> = {
-		'Get Started': File01Icon,
-		'Text Animations': TextFontIcon,
-		Animations: Motion01Icon,
-		Components: PuzzleIcon,
-		Micro: MousePointerClickIcon,
-		Backgrounds: Image01Icon
-	};
-
-	function searchComponents(query: string): Result[] {
-		if (!query || query.trim() === '') return [];
-		const results: Result[] = [];
-		CATEGORIES.forEach(({ name: categoryName, subcategories }) => {
-			if (categoryName === 'Get Started') return;
-			subcategories.forEach((componentName) => {
-				const metadata = METADATA_BY_PATH.get(`/${navSlug(categoryName)}/${navSlug(componentName)}`)?.meta;
-				const match = rankComponentSearch(
-					{
-						title: componentName,
-						categoryLabel: categoryName,
-						description: metadata?.description,
-						tags: metadata?.tags
-					},
-					query
-				);
-				if (match) {
-					results.push({
-						categoryName,
-						componentName,
-						matchLabel: getComponentMatchLabel(categoryName, match.type),
-						score: match.score
-					});
-				}
-			});
-		});
-		return results.sort((a, b) => b.score - a.score || a.componentName.localeCompare(b.componentName)).slice(0, 8);
-	}
-
-	let inputValue = $state('');
-	let searchValue = $state('');
-	let topGradientOpacity = $state(0);
-	let bottomGradientOpacity = $state(1);
-	let selectedIndex = $state(-1);
-	let keyboardNav = $state(false);
+	let input = $state('');
+	let selectedHref = $state<string | null>(null);
+	let history = $state<string[]>([]);
 	let resultsEl = $state<HTMLDivElement | null>(null);
 	let inputEl = $state<HTMLInputElement | null>(null);
-	let highlight = $state<{ y: number; height: number; visible: boolean; ready: boolean } | null>(null);
 
-	const results = $derived(searchComponents(searchValue));
-
-	$effect(() => {
-		const value = inputValue;
-		const t = setTimeout(() => {
-			searchValue = value;
-			selectedIndex = -1;
-		}, 180);
-		return () => clearTimeout(t);
+	const query = $derived(input.trim());
+	const groups = $derived(getGroups(query, history));
+	const rows = $derived(groups.flatMap((group) => group.items));
+	const selected = $derived(
+		Math.max(
+			0,
+			rows.findIndex((item) => item.href === selectedHref)
+		)
+	);
+	const active = $derived(rows[selected]);
+	const highlight = $derived.by(() => {
+		const tokens = query.match(/[a-z0-9]+/gi);
+		return tokens ? new RegExp('(' + tokens.join('|') + ')', 'gi') : null;
 	});
 
-	function handleScroll(event: Event) {
-		const { scrollTop, scrollHeight, clientHeight } = event.currentTarget as HTMLElement;
-		topGradientOpacity = Math.min(scrollTop / 50, 1);
-		const bottomDist = scrollHeight - (scrollTop + clientHeight);
-		bottomGradientOpacity = scrollHeight <= clientHeight ? 0 : Math.min(bottomDist / 50, 1);
-	}
-
-	$effect(() => {
-		void results;
-		const el = resultsEl;
-		if (!el) return;
-		tick().then(() => {
-			const { scrollTop, scrollHeight, clientHeight } = el;
-			bottomGradientOpacity =
-				scrollHeight <= clientHeight ? 0 : Math.min((scrollHeight - (scrollTop + clientHeight)) / 50, 1);
-		});
-	});
-
-	function handleSelect(result: Result | undefined) {
-		if (!result) return;
-		void goto(`/${navSlug(result.categoryName)}/${navSlug(result.componentName)}`);
-		inputValue = '';
-		searchValue = '';
-		selectedIndex = -1;
-		onClose?.();
-	}
+	const close = () => onClose?.();
 
 	$effect(() => {
 		const onKey = (event: KeyboardEvent) => {
+			if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+			if (event.key === 'Escape' && isOpen) close();
 			const target = event.target as HTMLElement | null;
-			const editable =
-				target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || Boolean(target?.isContentEditable);
-			if ((event.key === 'k' || event.key === 'K') && (event.metaKey || event.ctrlKey)) {
-				event.preventDefault();
-				onToggle?.();
-			} else if (event.key === '/' && (!editable || target === inputEl)) {
-				event.preventDefault();
-				onToggle?.();
-			} else if (event.key === 'Escape' && isOpen) {
-				onClose?.();
-			}
+			if (event.key !== '/' || target?.isContentEditable || target?.closest?.('input, textarea, select')) return;
+			event.preventDefault();
+			if (!isOpen) onToggle?.();
 		};
 		window.addEventListener('keydown', onKey);
 		return () => window.removeEventListener('keydown', onKey);
 	});
 
-	$effect(() => {
-		if (!isOpen) return;
-		const onKey = (event: KeyboardEvent) => {
-			if (!searchValue) return;
-			if (event.key === 'ArrowDown' || (event.key === 'Tab' && !event.shiftKey)) {
-				event.preventDefault();
-				keyboardNav = true;
-				selectedIndex = Math.min(selectedIndex + 1, results.length - 1);
-			} else if (event.key === 'ArrowUp' || (event.key === 'Tab' && event.shiftKey)) {
-				event.preventDefault();
-				keyboardNav = true;
-				selectedIndex = Math.max(selectedIndex - 1, 0);
-			} else if (event.key === 'Enter' && selectedIndex >= 0) {
-				event.preventDefault();
-				handleSelect(results[selectedIndex]);
+	function modal(node: HTMLDialogElement) {
+		input = '';
+		selectedHref = null;
+		history = readHistory();
+		const previous = document.body.style.overflow;
+		document.body.style.overflow = 'hidden';
+		node.showModal();
+		node.querySelector('input')?.focus({ preventScroll: true });
+		return {
+			destroy() {
+				node.close();
+				document.body.style.overflow = previous;
 			}
 		};
-		window.addEventListener('keydown', onKey);
-		return () => window.removeEventListener('keydown', onKey);
-	});
+	}
 
-	$effect.pre(() => {
-		const index = selectedIndex;
-		void results;
-		tick().then(() => {
-			const row = index >= 0 ? resultsEl?.querySelector<HTMLElement>(`[data-index="${index}"]`) : null;
-			const previous = highlight;
-			if (!row) highlight = previous ? { ...previous, visible: false } : null;
-			else highlight = { y: row.offsetTop, height: row.offsetHeight, visible: true, ready: Boolean(previous) };
-		});
-	});
+	const resetSelection = () => {
+		selectedHref = null;
+		if (resultsEl) resultsEl.scrollTop = 0;
+	};
 
-	$effect(() => {
-		if (!keyboardNav || selectedIndex < 0 || !resultsEl) return;
-		const container = resultsEl;
-		const item = container.querySelector<HTMLElement>(`[data-index="${selectedIndex}"]`);
-		if (!item) return;
-		const margin = 50;
-		const itemTop = item.offsetTop;
-		const itemBottom = itemTop + item.offsetHeight;
-		if (itemTop < container.scrollTop + margin) {
-			container.scrollTo({ top: itemTop - margin, behavior: 'smooth' });
-		} else if (itemBottom > container.scrollTop + container.clientHeight - margin) {
-			container.scrollTo({ top: itemBottom - container.clientHeight + margin, behavior: 'smooth' });
+	const clear = () => {
+		input = '';
+		resetSelection();
+		inputEl?.focus();
+	};
+
+	const select = (item: Item) => {
+		if (!shortcuts.includes(item)) {
+			savePreference(RECENTS_KEY, [item.href, ...history.filter((href) => href !== item.href)].slice(0, MAX_RECENTS));
 		}
-		keyboardNav = false;
-	});
+		void goto(item.href);
+		close();
+	};
 
-	$effect(() => {
-		if (isOpen) {
-			const t = setTimeout(() => inputEl?.focus(), 50);
-			return () => clearTimeout(t);
+	const onKeyDown = (event: KeyboardEvent) => {
+		if (event.isComposing || !rows.length) return;
+		if (event.key === 'Enter' && active) {
+			event.preventDefault();
+			select(active);
+		} else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+			event.preventDefault();
+			const next = (selected + (event.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length;
+			selectedHref = rows[next].href;
+			const results = resultsEl;
+			if (!results) return;
+			if (next === 0) results.scrollTop = 0;
+			else results.querySelector('#search-result-' + next)?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
 		}
-		inputValue = '';
-		searchValue = '';
-		selectedIndex = -1;
-		topGradientOpacity = 0;
-		bottomGradientOpacity = 1;
-		highlight = null;
-	});
+	};
+
+	const splitName = (name: string) => (highlight ? name.split(highlight) : [name]);
 </script>
 
-{#snippet glyph(icon: typeof Search01Icon, size = 16)}
-	<HugeiconsIcon {icon} {size} strokeWidth={1.6} aria-hidden="true" />
+{#snippet glyph(icon: IconNode, size = 17)}
+	<HugeiconsIcon {icon} {size} strokeWidth={1.7} aria-hidden="true" />
 {/snippet}
 
 {#if isOpen}
-	<div use:portal class="search-backdrop" onclick={() => onClose?.()} role="presentation">
-		<div
-			class="search-dialog"
-			role="dialog"
-			aria-label="Search"
-			tabindex="-1"
-			onclick={(event) => event.stopPropagation()}
-			onkeydown={() => {}}
-		>
+	<dialog
+		class="search-backdrop"
+		use:modal
+		aria-label="Search"
+		oncancel={(event) => {
+			event.preventDefault();
+			close();
+		}}
+		onclick={(event) => {
+			if (event.target === event.currentTarget) close();
+		}}
+	>
+		<div class="search-dialog">
 			<div class="search-input-row">
-				<span class="search-input-icon">{@render glyph(Search01Icon, 18)}</span>
+				{@render glyph(Search01Icon, 19)}
 				<input
 					bind:this={inputEl}
-					bind:value={inputValue}
 					class="search-input"
-					placeholder="Search components, categories, or keywords..."
-					aria-label="Search"
+					role="combobox"
+					aria-label="Search components"
+					aria-controls="search-results"
+					aria-activedescendant={active ? 'search-result-' + selected : undefined}
+					aria-expanded={rows.length > 0}
+					aria-autocomplete="list"
+					autocomplete="off"
+					spellcheck={false}
+					value={input}
+					oninput={(event) => {
+						input = event.currentTarget.value;
+						resetSelection();
+					}}
+					onkeydown={onKeyDown}
+					placeholder="Search Svelte Bits…"
 				/>
-				<button type="button" class="search-kbd" onclick={() => onClose?.()}>esc</button>
+				<button
+					type="button"
+					class="search-dismiss"
+					onclick={input ? clear : close}
+					aria-label={input ? 'Clear search' : 'Close search'}
+				>
+					{#if !input}<kbd>esc</kbd>{/if}
+					{@render glyph(Cancel01Icon, 16)}
+				</button>
 			</div>
 
-			{#if searchValue}
-				<div class="search-results-wrapper">
-					<div bind:this={resultsEl} class="search-results" role="listbox" tabindex="-1" onscroll={handleScroll}>
-						{#if results.length > 0}
-							<span
-								class="search-highlight"
-								aria-hidden="true"
-								data-ready={highlight?.ready ? '' : undefined}
-								style:height={highlight ? `${highlight.height}px` : undefined}
-								style:transform={highlight ? `translateY(${highlight.y}px)` : undefined}
-								style:opacity={highlight?.visible ? 1 : 0}
-							></span>
-
-							<div class="search-group-label">Svelte Bits</div>
-
-							{#each results as result, i (`${result.categoryName}-${result.componentName}`)}
-								<div
-									class="search-row"
-									data-index={i}
-									data-selected={i === selectedIndex ? '' : undefined}
-									role="option"
-									aria-selected={i === selectedIndex}
-									tabindex="-1"
-									onmousemove={() => {
-										if (i !== selectedIndex) selectedIndex = i;
-									}}
-									onclick={() => handleSelect(results[i])}
-									onkeydown={() => {}}
-								>
-									<span class="search-row-icon">{@render glyph(CATEGORY_ICONS[result.categoryName] ?? Search01Icon)}</span>
-									<span class="search-row-text">
-										<span class="search-row-title">{result.componentName}</span>
-										<span class="search-row-meta">{result.matchLabel}</span>
-									</span>
-									<span class="search-row-trail">{@render glyph(ArrowTurnBackwardIcon)}</span>
+			<div class="search-results" bind:this={resultsEl}>
+				<div id="search-results" role="listbox" aria-label="Search results" hidden={!rows.length}>
+					{#each groups as group (group.title)}
+						{#if group.items.length > 0}
+							<div role="group" aria-label={group.title}>
+								<div class="search-group-label">{group.title}</div>
+								<div class={group.grid ? 'search-shortcuts' : 'search-list'}>
+									{#each group.items as item (item.href)}
+										{@const index = rows.indexOf(item)}
+										{@const context = item.context ?? item.category}
+										<div
+											id={'search-result-' + index}
+											class="search-row"
+											role="option"
+											tabindex="-1"
+											aria-selected={selected === index}
+											onpointermove={(event) => {
+												if (event.pointerType === 'mouse' && (event.movementX || event.movementY))
+													selectedHref = item.href;
+											}}
+											onmousedown={(event) => event.preventDefault()}
+											onclick={() => select(item)}
+											onkeydown={() => {}}
+										>
+											<span class="search-row-icon">
+												{@render glyph(item.icon ?? Search01Icon, 18)}
+											</span>
+											<span class="search-row-text">
+												<span class="search-row-title">
+													{#each splitName(item.name) as part, i (i)}{#if i % 2}<mark>{part}</mark>{:else}{part}{/if}{/each}
+												</span>
+												{#if context}<span class="search-row-meta">{context}</span>{/if}
+											</span>
+											<span class="search-row-trail">
+												{@render glyph(ArrowRight01Icon, 16)}
+											</span>
+										</div>
+									{/each}
 								</div>
-							{/each}
-						{:else}
-							<p class="search-no-results">No results for <strong>{searchValue}</strong></p>
+							</div>
 						{/if}
-					</div>
-
-					<div class="search-gradient search-gradient-top" style:opacity={topGradientOpacity}></div>
-					<div class="search-gradient search-gradient-bottom" style:opacity={bottomGradientOpacity}></div>
+					{/each}
 				</div>
-			{/if}
+				{#if !rows.length}
+					<div class="search-no-results">
+						<span class="search-row-icon">
+							{@render glyph(Search01Icon, 21)}
+						</span>
+						<p role="status">No results for <strong>“{query}”</strong></p>
+						<button type="button" onclick={clear}>Clear search</button>
+					</div>
+				{/if}
+			</div>
 
 			<div class="search-footer">
 				<div class="search-hints" aria-hidden="true">
-					<span><kbd>↑</kbd><kbd>↓</kbd>Navigate</span>
-					<span><kbd>↵</kbd>Open</span>
+					<span>
+						<kbd>{@render glyph(ArrowUp01Icon, 13)}</kbd>
+						<kbd>{@render glyph(ArrowDown01Icon, 13)}</kbd>
+						Navigate
+					</span>
+					<span>
+						<kbd>{@render glyph(ArrowTurnBackwardIcon, 13)}</kbd>
+						Open
+					</span>
 				</div>
+				<span role="status">
+					{query && rows.length ? rows.length + (rows.length === 1 ? ' result' : ' results') : ''}
+				</span>
 			</div>
 		</div>
-	</div>
+	</dialog>
 {/if}

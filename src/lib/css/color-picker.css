@@ -19,7 +19,7 @@
 }
 
 .cp-row-trigger:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-primary) 55%, transparent);
+  outline: var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -45,9 +45,7 @@
 .cp-preview[data-checker],
 .cp-chip[data-checker],
 .cp-swatch[data-checker] {
-  background:
-    linear-gradient(var(--cp-color), var(--cp-color)),
-    repeating-conic-gradient(#d4d4d8 0% 25%, #ffffff 0% 50%) 0 0 / 8px 8px;
+  background: linear-gradient(var(--cp-color), var(--cp-color)), repeating-conic-gradient(#d4d4d8 0% 25%, #ffffff 0% 50%) 0 0 / 8px 8px;
 }
 
 .cp-popover {
@@ -66,7 +64,7 @@
   user-select: none;
 }
 
-.cp-popover[data-placement="above"] {
+.cp-popover[data-placement='above'] {
   transform: translateY(-100%);
   transform-origin: bottom center;
   animation-name: cp-pop-above;
@@ -77,9 +75,7 @@
   height: 152px;
   flex: none;
   border-radius: 9px;
-  background:
-    linear-gradient(to top, #000, rgba(0, 0, 0, 0)),
-    linear-gradient(to right, #fff, var(--cp-hue));
+  background: linear-gradient(to top, #000, rgba(0, 0, 0, 0)), linear-gradient(to right, #fff, var(--cp-hue));
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
   cursor: crosshair;
   outline: none;
@@ -87,9 +83,7 @@
 }
 
 .cp-area:focus-visible {
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.08),
-    0 0 0 2px color-mix(in srgb, var(--color-primary) 55%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--focus-color);
 }
 
 .cp-area-thumb {
@@ -98,9 +92,7 @@
   height: 16px;
   border: 2px solid #fff;
   border-radius: 50%;
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.18),
-    0 1px 4px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 4px rgba(0, 0, 0, 0.35);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
@@ -130,27 +122,15 @@
 }
 
 .cp-slider:focus-visible {
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.08),
-    0 0 0 2px color-mix(in srgb, var(--color-primary) 55%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--focus-color);
 }
 
 .cp-slider--hue {
-  background: linear-gradient(
-    to right,
-    #f00 0%,
-    #ff0 16.67%,
-    #0f0 33.33%,
-    #0ff 50%,
-    #00f 66.67%,
-    #f0f 83.33%,
-    #f00 100%
-  );
+  background: linear-gradient(to right, #f00 0%, #ff0 16.67%, #0f0 33.33%, #0ff 50%, #00f 66.67%, #f0f 83.33%, #f00 100%);
 }
 
 .cp-slider--alpha {
-  background: repeating-conic-gradient(#d4d4d8 0% 25%, #ffffff 0% 50%) 0 0 / 8px
-    8px;
+  background: repeating-conic-gradient(#d4d4d8 0% 25%, #ffffff 0% 50%) 0 0 / 8px 8px;
 }
 
 .cp-slider-fill {
@@ -167,17 +147,13 @@
   height: 16px;
   border: 2px solid #fff;
   border-radius: 50%;
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.18),
-    0 1px 4px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18), 0 1px 4px rgba(0, 0, 0, 0.35);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
 .cp-slider--alpha .cp-slider-thumb {
-  background:
-    linear-gradient(var(--cp-thumb), var(--cp-thumb)),
-    repeating-conic-gradient(#d4d4d8 0% 25%, #ffffff 0% 50%) 0 0 / 6px 6px;
+  background: linear-gradient(var(--cp-thumb), var(--cp-thumb)), repeating-conic-gradient(#d4d4d8 0% 25%, #ffffff 0% 50%) 0 0 / 6px 6px;
 }
 
 .cp-icon-button {
@@ -193,10 +169,7 @@
   background: var(--tool-track);
   color: var(--text-muted);
   cursor: pointer;
-  transition:
-    background-color var(--dur-menu) var(--ease-out),
-    color var(--dur-menu) var(--ease-out),
-    transform var(--dur-press) var(--ease-out);
+  transition: background-color var(--dur-menu) var(--ease-out), color var(--dur-menu) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 
 .cp-icon-button:hover {
@@ -212,7 +185,7 @@
 .cp-format:focus-visible,
 .cp-swatch:focus-visible,
 .cp-input:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-primary) 55%, transparent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -235,9 +208,7 @@
   font: inherit;
   font-size: 12px;
   font-weight: 500;
-  transition:
-    background-color var(--dur-menu) var(--ease-out),
-    color var(--dur-menu) var(--ease-out);
+  transition: background-color var(--dur-menu) var(--ease-out), color var(--dur-menu) var(--ease-out);
 }
 
 .cp-format:hover {
@@ -300,11 +271,8 @@
   transition: transform var(--dur-press) var(--ease-out);
 }
 
-.cp-swatch[aria-pressed="true"] {
-  box-shadow:
-    inset 0 0 0 1px rgba(127, 127, 127, 0.28),
-    0 0 0 2px var(--menu-bg),
-    0 0 0 3.5px var(--text-primary);
+.cp-swatch[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.28), 0 0 0 2px var(--menu-bg), 0 0 0 3.5px var(--text-primary);
 }
 
 @media (hover: hover) and (pointer: fine) {

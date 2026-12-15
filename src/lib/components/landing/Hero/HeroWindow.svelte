@@ -4,6 +4,7 @@
 	type Props = {
 		title: string;
 		class?: string;
+		depth?: number;
 		status?: Snippet;
 		action?: Snippet;
 		children: Snippet;
@@ -11,38 +12,39 @@
 		onpointerleave?: () => void;
 	};
 
-	let { title, class: className = '', status, action, children, onpointerenter, onpointerleave }: Props = $props();
+	let {
+		title,
+		class: className = '',
+		depth,
+		status,
+		action,
+		children,
+		onpointerenter,
+		onpointerleave
+	}: Props = $props();
 
-	let offset = $state({ x: 0, y: 0 });
-	let drag: { x: number; y: number; start: { x: number; y: number } } | null = null;
+	let offset = { x: 0, y: 0 };
+	let drag: { x: number; y: number } | null = null;
 
 	const down = (event: PointerEvent) => {
 		if (event.button !== 0 || (event.target as Element).closest('button')) return;
 		if (window.matchMedia('(max-width: 768px)').matches) return;
-		drag = { x: event.clientX, y: event.clientY, start: offset };
+		drag = { x: event.clientX - offset.x, y: event.clientY - offset.y };
 		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 	};
 	const move = (event: PointerEvent) => {
 		if (!drag) return;
-		offset = {
-			x: drag.start.x + event.clientX - drag.x,
-			y: drag.start.y + event.clientY - drag.y
-		};
+		const x = event.clientX - drag.x;
+		const y = event.clientY - drag.y;
+		offset = { x, y };
+		(event.currentTarget as HTMLElement).parentElement!.style.transform = `translate3d(${x}px, ${y}px, 0)`;
 	};
 	const up = () => {
 		drag = null;
 	};
 </script>
 
-<div
-	class="lh-window {className}"
-	style:--wx="{offset.x}px"
-	style:--wy="{offset.y}px"
-	role="group"
-	aria-label={title}
-	{onpointerenter}
-	{onpointerleave}
->
+<div class="lh-window {className}" data-depth={depth} role="group" aria-label={title} {onpointerenter} {onpointerleave}>
 	<div
 		class="lh-window-bar"
 		role="presentation"

@@ -2,8 +2,10 @@
 	import type { Snippet } from 'svelte';
 	import { animate } from 'motion';
 	import { portal } from './lib/portal';
+	import { motion } from '$lib/motion.svelte';
 
 	type TriggerProps = {
+		onpointerdown: (event: PointerEvent) => void;
 		onclick: (event: MouseEvent) => void;
 		onkeydown: (event: KeyboardEvent) => void;
 		'aria-haspopup': 'menu';
@@ -17,6 +19,7 @@
 		placement?: 'bottom-end' | 'bottom-start';
 		gutter?: number;
 		offset?: number;
+		shift?: number;
 		minWidth?: string;
 		contentClass?: string;
 		fluid?: boolean;
@@ -29,6 +32,7 @@
 		placement = 'bottom-end',
 		gutter = 8,
 		offset = 0,
+		shift = 0,
 		minWidth = '220px',
 		contentClass = 'docs-menu',
 		fluid = true,
@@ -42,8 +46,7 @@
 	let highlightEl = $state<HTMLDivElement | null>(null);
 	let coords = $state({ top: 0, left: 0, right: 0 });
 	let highlight = { x: 0, y: 0, width: 0, height: 0, visible: false, placed: false };
-	const reduceMotion =
-		typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+	const reduceMotion = $derived(motion.reduced);
 
 	const items = () =>
 		contentEl
@@ -54,9 +57,9 @@
 		if (!anchorEl) return;
 		const rect = anchorEl.getBoundingClientRect();
 		coords = {
-			top: rect.bottom + gutter + offset,
-			left: rect.left,
-			right: Math.max(0, window.innerWidth - rect.right)
+			top: Math.round(rect.bottom + gutter + offset),
+			left: Math.round(rect.left + shift),
+			right: Math.max(0, window.innerWidth - Math.round(rect.right - shift))
 		};
 	}
 
@@ -109,6 +112,9 @@
 	}
 
 	const triggerProps: TriggerProps = $derived({
+		onpointerdown: (event: PointerEvent) => {
+			if (event.button === 0) event.preventDefault();
+		},
 		onclick: (event: MouseEvent) => {
 			anchorEl = event.currentTarget as HTMLElement;
 			if (open) close();

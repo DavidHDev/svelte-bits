@@ -1,23 +1,15 @@
 .nf {
   --nf-preview: 0;
-  --nf-background: #14110e;
   --nf-title-size: clamp(22px, 2.6vw, 28px);
-  --nf-tube: rgb(255 232 220 / 0.12);
-  --nf-spill: rgb(255 138 76 / 0.06);
+  --nf-tube: color-mix(in srgb, var(--text-primary) 12%, transparent);
   position: relative;
   display: flex;
   min-height: 100svh;
   flex-direction: column;
   overflow: hidden;
   isolation: isolate;
-  background: var(--nf-background);
+  background: var(--bg-body);
   color: var(--text-primary);
-}
-
-:root[data-theme='light'] .nf {
-  --nf-background: #ffffff;
-  --nf-tube: rgb(24 24 27 / 0.12);
-  --nf-spill: rgb(255 62 0 / 0.035);
 }
 
 .nf-shards {
@@ -31,7 +23,7 @@
   position: absolute;
   top: calc(50% + 16px);
   left: 50%;
-    width: min(108vw, max(320px, calc(120svh - 440px)));
+  width: min(108vw, max(320px, calc(120svh - 440px)));
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
 }
@@ -42,15 +34,6 @@
   left: 50%;
   display: block;
   transform: translate(-50%, -50%);
-}
-
-.nf::before {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(17% 15% at 50% 42%, var(--nf-spill), transparent);
-  content: '';
-  opacity: var(--nf-power, 0);
-  pointer-events: none;
 }
 
 .nf-main {
@@ -146,15 +129,19 @@
 .nf[data-entering] .nf-title {
   animation-delay: 480ms;
 }
+
 .nf[data-entering] .nf-lede {
   animation-delay: 530ms;
 }
+
 .nf[data-entering] .nf-suggest {
   animation-delay: 580ms;
 }
+
 .nf[data-entering] .nf-btn {
   animation-delay: 640ms;
 }
+
 .nf[data-entering] .nf-categories a {
   animation-delay: calc(780ms + var(--nf-order) * 35ms);
 }
@@ -228,8 +215,8 @@
   z-index: 4;
   margin: 0;
   font-size: var(--nf-title-size);
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-weight: 500;
+  letter-spacing: -0.035em;
   line-height: 1.2;
   text-wrap: balance;
 }
@@ -239,7 +226,7 @@
   z-index: 4;
   max-width: 48ch;
   margin: 10px 0 0;
-  color: var(--tool-muted);
+  color: var(--text-muted);
   font-size: 15px;
   line-height: 1.5;
   text-wrap: balance;
@@ -258,7 +245,7 @@
 
 .nf-suggest-label {
   margin-right: 4px;
-  color: var(--tool-muted);
+  color: var(--text-muted);
   font-size: 13.5px;
 }
 
@@ -269,21 +256,17 @@
   gap: 8px;
   padding: 0 10px 0 13px;
   border-radius: 10px;
-  background: var(--tool-track);
+  background: var(--bg-card);
   color: var(--text-primary);
   font-size: 13.5px;
   font-weight: 500;
   letter-spacing: -0.01em;
   text-decoration: none;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  transition:
-    background-color var(--dur-menu) var(--ease-out),
-    transform var(--dur-press) var(--ease-out);
+  transition: background-color var(--dur-menu) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 
 .nf-suggest-link:hover {
-  background: var(--tool-track-hover);
+  background: var(--bg-elevated);
 }
 
 .nf-suggest-link:active {
@@ -291,15 +274,13 @@
 }
 
 .nf-suggest-category {
-  color: var(--tool-muted);
+  color: var(--text-muted);
   font-weight: 450;
 }
 
 .nf-suggest-arrow {
-  color: var(--tool-muted);
-  transition:
-    color var(--dur-menu) var(--ease-out),
-    transform var(--dur-menu) var(--ease-out);
+  color: var(--text-muted);
+  transition: color var(--dur-menu) var(--ease-out), transform var(--dur-menu) var(--ease-out);
 }
 
 .nf-suggest-link:hover .nf-suggest-arrow {
@@ -311,20 +292,18 @@
   position: relative;
   z-index: 4;
   display: inline-flex;
-  height: 40px;
+  height: 44px;
   align-items: center;
   margin-top: 24px;
   padding: 0 18px;
-  border-radius: 11px;
-  background: #f4f4f5;
-  color: #14110e;
+  border-radius: 10px;
+  background: var(--text-primary);
+  color: var(--bg-body);
   font-size: 14px;
   font-weight: 500;
   letter-spacing: -0.01em;
   text-decoration: none;
-  transition:
-    background-color var(--transition-base),
-    transform var(--dur-press) var(--ease-out);
+  transition: background-color var(--transition-base), transform var(--dur-press) var(--ease-out);
 }
 
 .nf-suggest + .nf-btn {
@@ -332,7 +311,8 @@
 }
 
 .nf-btn:hover {
-  background: #ffffff;
+  background: color-mix(in srgb, var(--text-primary) 87%, var(--bg-body));
+  color: var(--bg-body);
 }
 
 .nf-btn:active {
@@ -342,7 +322,7 @@
 .nf-btn:focus-visible,
 .nf-suggest-link:focus-visible,
 .nf-categories a:focus-visible {
-  outline: 2px solid var(--text-primary);
+  outline: var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -358,8 +338,9 @@
 }
 
 .nf-categories a {
-  padding: 4px 12px;
+  padding: 10px 12px;
   color: var(--text-muted);
+  font-weight: 500;
   text-decoration: none;
   transition: color var(--transition-fast);
 }
@@ -391,15 +372,6 @@
   .nf-main {
     padding-top: 84px;
   }
-}
-
-:root[data-theme='light'] .nf-btn {
-  background: #18181b;
-  color: #ffffff;
-}
-
-:root[data-theme='light'] .nf-btn:hover {
-  background: #2b2b2f;
 }
 
 @media (prefers-reduced-motion: reduce) {

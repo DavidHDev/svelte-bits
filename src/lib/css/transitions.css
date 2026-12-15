@@ -1,0 +1,18 @@
+.page-transition-fade {
+  transition: opacity 300ms var(--ease-out);
+}
+
+.sidebar-item.transitioning {
+  pointer-events: none;
+}
+
+.category-page {
+  will-change: opacity;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.category-page.loading {
+  pointer-events: none;
+  opacity: 1;
+}

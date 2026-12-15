@@ -11,7 +11,7 @@
 }
 
 .preview-panel .demo-container:has(> .bgc) {
-  height: 600px;
+  height: 600px !important;
   min-height: 0;
   max-height: none;
 }
@@ -31,7 +31,7 @@
   }
 
   .preview-panel .demo-container:has(> .bgc) {
-    height: 540px;
+    height: 540px !important;
   }
 }
 
@@ -41,31 +41,27 @@
   --bgc-ink-faint: rgba(255, 255, 255, 0.7);
   --bgc-scrim: 20 17 14;
   --bgc-veil: 0.42;
-  --bgc-surface: 20 17 14;
+  --bgc-surface: var(--bgc-scrim);
   --bgc-fade: 0.9;
   --bgc-hairline: rgba(255, 255, 255, 0.1);
-  --bgc-title-shadow:
-    0 0 26px rgba(255, 255, 255, 0.12), 0 1px 14px rgba(0, 0, 0, 0.25);
+  --bgc-title-shadow: 0 0 26px rgba(255, 255, 255, 0.12), 0 1px 14px rgba(0, 0, 0, 0.25);
   --bgc-text-shadow: 0 1px 12px rgba(0, 0, 0, 0.3);
-  --bgc-primary-fill: linear-gradient(to bottom, #ffffff, #efedea);
-  --bgc-primary-ink: #14110e;
-  --bgc-primary-shadow:
-    inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(20, 17, 14, 0.1),
-    0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 24px -10px rgba(0, 0, 0, 0.6);
+  --bgc-primary-fill: linear-gradient(to bottom, #ffffff, #f0edeb);
+  --bgc-primary-ink: var(--bg-body);
+  --bgc-primary-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(20, 17, 14, 0.1), 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 24px -10px rgba(0, 0, 0, 0.6);
   --bgc-ghost-fill: rgba(255, 255, 255, 0.1);
   --bgc-ghost-ink: #ffffff;
   --bgc-ghost-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
   --bgc-logo-filter: none;
-  --bgc-bar-fill: #1f1a16;
+  --bgc-bar-fill: var(--bg-elevated);
   --bgc-bar-line: rgba(255, 255, 255, 0.05);
-  --bgc-rim: #2e2823;
+  --bgc-rim: var(--border-secondary);
   --bgc-dot: rgba(255, 255, 255, 0.16);
   --bgc-url-fill: rgba(255, 255, 255, 0.05);
   --bgc-url-ink: rgba(255, 255, 255, 0.42);
-  --bgc-shell-shadow:
-    0 40px 80px -40px rgba(0, 0, 0, 0.85), 0 14px 30px -18px rgba(0, 0, 0, 0.55);
+  --bgc-shell-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.85), 0 14px 30px -18px rgba(0, 0, 0, 0.55);
   --bgc-shell-fill: rgba(255, 255, 255, 0.035);
-  --bgc-bezel: linear-gradient(150deg, #302a25, #15120f 55%, #221d19);
+  --bgc-bezel: linear-gradient(150deg, var(--border-secondary), var(--bg-card) 55%, var(--bg-elevated));
   position: absolute;
   inset: 0;
   z-index: 4;
@@ -89,13 +85,10 @@
   --bgc-text-shadow: 0 1px 12px rgba(255, 255, 255, 0.7);
   --bgc-primary-fill: linear-gradient(to bottom, #2d2722, #18140f);
   --bgc-primary-ink: #ffffff;
-  --bgc-primary-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(24, 24, 27, 0.25),
-    0 10px 24px -12px rgba(24, 24, 27, 0.5);
+  --bgc-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(24, 24, 27, 0.25), 0 10px 24px -12px rgba(24, 24, 27, 0.5);
   --bgc-ghost-fill: rgba(255, 255, 255, 0.72);
   --bgc-ghost-ink: #18181b;
-  --bgc-ghost-shadow:
-    inset 0 0 0 1px rgba(24, 24, 27, 0.08), 0 1px 2px rgba(24, 24, 27, 0.05);
+  --bgc-ghost-shadow: inset 0 0 0 1px rgba(24, 24, 27, 0.08), 0 1px 2px rgba(24, 24, 27, 0.05);
   --bgc-logo-filter: brightness(0);
   --bgc-bar-fill: #f4f4f5;
   --bgc-bar-line: rgba(24, 24, 27, 0.06);
@@ -103,9 +96,7 @@
   --bgc-dot: rgba(24, 24, 27, 0.16);
   --bgc-url-fill: rgba(24, 24, 27, 0.05);
   --bgc-url-ink: rgba(24, 24, 27, 0.45);
-  --bgc-shell-shadow:
-    0 40px 80px -44px rgba(24, 24, 27, 0.35),
-    0 12px 28px -18px rgba(24, 24, 27, 0.18);
+  --bgc-shell-shadow: 0 40px 80px -44px rgba(24, 24, 27, 0.35), 0 12px 28px -18px rgba(24, 24, 27, 0.18);
   --bgc-shell-fill: rgba(24, 24, 27, 0.03);
   --bgc-bezel: linear-gradient(150deg, #fafafa, #e4e4e7 55%, #f4f4f5);
 }
@@ -181,19 +172,8 @@
 .bgc-site::before {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    to top,
-    rgb(var(--bgc-scrim) / var(--bgc-veil)) 0%,
-    rgb(var(--bgc-scrim) / calc(var(--bgc-veil) * 0.984)) 7.5%,
-    rgb(var(--bgc-scrim) / calc(var(--bgc-veil) * 0.897)) 15%,
-    rgb(var(--bgc-scrim) / calc(var(--bgc-veil) * 0.725)) 22.5%,
-    rgb(var(--bgc-scrim) / calc(var(--bgc-veil) * 0.5)) 30%,
-    rgb(var(--bgc-scrim) / calc(var(--bgc-veil) * 0.275)) 37.5%,
-    rgb(var(--bgc-scrim) / calc(var(--bgc-veil) * 0.104)) 45%,
-    rgb(var(--bgc-scrim) / calc(var(--bgc-veil) * 0.016)) 52.5%,
-    rgb(var(--bgc-scrim) / 0) 60%
-  );
-  content: "";
+  background: linear-gradient(to top, rgb(var(--bgc-scrim) / var(--bgc-veil)) 0%, rgb(var(--bgc-scrim) / calc(var(--bgc-veil) * 0.984)) 7.5%, rgb(var(--bgc-scrim) / calc(var(--bgc-veil) * 0.897)) 15%, rgb(var(--bgc-scrim) / calc(var(--bgc-veil) * 0.725)) 22.5%, rgb(var(--bgc-scrim) / calc(var(--bgc-veil) * 0.5)) 30%, rgb(var(--bgc-scrim) / calc(var(--bgc-veil) * 0.275)) 37.5%, rgb(var(--bgc-scrim) / calc(var(--bgc-veil) * 0.104)) 45%, rgb(var(--bgc-scrim) / calc(var(--bgc-veil) * 0.016)) 52.5%, rgb(var(--bgc-scrim) / 0) 60%);
+  content: '';
 }
 
 .bgc-nav {
@@ -313,14 +293,10 @@
   padding: 5px;
   border-radius: inherit;
   background: var(--bgc-bezel);
-  content: "";
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
+  content: '';
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 
 .bgc-phone-screen {
@@ -336,20 +312,8 @@
 .bgc-phone-screen::before {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    to bottom,
-    rgb(var(--bgc-surface) / 0) 20%,
-    rgb(var(--bgc-surface) / calc(var(--bgc-fade) * 0.016)) 25.5%,
-    rgb(var(--bgc-surface) / calc(var(--bgc-fade) * 0.104)) 31%,
-    rgb(var(--bgc-surface) / calc(var(--bgc-fade) * 0.275)) 36.5%,
-    rgb(var(--bgc-surface) / calc(var(--bgc-fade) * 0.5)) 42%,
-    rgb(var(--bgc-surface) / calc(var(--bgc-fade) * 0.725)) 47.5%,
-    rgb(var(--bgc-surface) / calc(var(--bgc-fade) * 0.897)) 53%,
-    rgb(var(--bgc-surface) / calc(var(--bgc-fade) * 0.984)) 58.5%,
-    rgb(var(--bgc-surface) / var(--bgc-fade)) 64%,
-    rgb(var(--bgc-surface) / calc(var(--bgc-fade) + 0.04)) 100%
-  );
-  content: "";
+  background: linear-gradient(to bottom, rgb(var(--bgc-surface) / 0) 20%, rgb(var(--bgc-surface) / calc(var(--bgc-fade) * 0.016)) 25.5%, rgb(var(--bgc-surface) / calc(var(--bgc-fade) * 0.104)) 31%, rgb(var(--bgc-surface) / calc(var(--bgc-fade) * 0.275)) 36.5%, rgb(var(--bgc-surface) / calc(var(--bgc-fade) * 0.5)) 42%, rgb(var(--bgc-surface) / calc(var(--bgc-fade) * 0.725)) 47.5%, rgb(var(--bgc-surface) / calc(var(--bgc-fade) * 0.897)) 53%, rgb(var(--bgc-surface) / calc(var(--bgc-fade) * 0.984)) 58.5%, rgb(var(--bgc-surface) / var(--bgc-fade)) 64%, rgb(var(--bgc-surface) / calc(var(--bgc-fade) + 0.04)) 100%);
+  content: '';
 }
 
 .bgc-phone-status {
@@ -467,19 +431,7 @@
 .bgc-card-fade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    to bottom,
-    rgb(var(--bgc-surface) / 0.1) 16%,
-    rgb(var(--bgc-surface) / 0.114) 23.25%,
-    rgb(var(--bgc-surface) / 0.191) 30.5%,
-    rgb(var(--bgc-surface) / 0.342) 37.75%,
-    rgb(var(--bgc-surface) / 0.52) 45%,
-    rgb(var(--bgc-surface) / 0.698) 52.25%,
-    rgb(var(--bgc-surface) / 0.849) 59.5%,
-    rgb(var(--bgc-surface) / 0.926) 66.75%,
-    rgb(var(--bgc-surface) / 0.94) 74%,
-    rgb(var(--bgc-surface) / 0.96) 100%
-  );
+  background: linear-gradient(to bottom, rgb(var(--bgc-surface) / 0.1) 16%, rgb(var(--bgc-surface) / 0.114) 23.25%, rgb(var(--bgc-surface) / 0.191) 30.5%, rgb(var(--bgc-surface) / 0.342) 37.75%, rgb(var(--bgc-surface) / 0.52) 45%, rgb(var(--bgc-surface) / 0.698) 52.25%, rgb(var(--bgc-surface) / 0.849) 59.5%, rgb(var(--bgc-surface) / 0.926) 66.75%, rgb(var(--bgc-surface) / 0.94) 74%, rgb(var(--bgc-surface) / 0.96) 100%);
 }
 
 .bgc-card-badge {
@@ -566,14 +518,7 @@
   background: transparent;
   box-shadow: var(--bgc-shell-shadow);
   opacity: 0;
-  transition:
-    top 460ms var(--ease-out),
-    right 460ms var(--ease-out),
-    bottom 460ms var(--ease-out),
-    left 460ms var(--ease-out),
-    border-radius 460ms var(--ease-out),
-    background-color 360ms var(--ease-out),
-    opacity 320ms var(--ease-out);
+  transition: top 460ms var(--ease-out), right 460ms var(--ease-out), bottom 460ms var(--ease-out), left 460ms var(--ease-out), border-radius 460ms var(--ease-out), background-color 360ms var(--ease-out), opacity 320ms var(--ease-out);
 }
 
 .bgc[data-hidden] .bgc-shell {
@@ -585,10 +530,10 @@
   inset: 0;
   border-radius: inherit;
   box-shadow: inset 0 0 0 1px var(--bgc-rim);
-  content: "";
+  content: '';
 }
 
-.bgc[data-mode="landing"] .bgc-shell {
+.bgc[data-mode='landing'] .bgc-shell {
   top: var(--bgc-y-top);
   right: var(--bgc-x);
   bottom: var(--bgc-y-bottom);
@@ -597,7 +542,7 @@
   opacity: 1;
 }
 
-.bgc[data-mode="mobile"] .bgc-shell {
+.bgc[data-mode='mobile'] .bgc-shell {
   top: calc(50% - 422px * var(--bgc-phone-scale));
   right: calc(50% - 195px * var(--bgc-phone-scale));
   bottom: calc(50% - 422px * var(--bgc-phone-scale));
@@ -606,7 +551,7 @@
   opacity: 1;
 }
 
-.bgc[data-mode="card"] .bgc-shell {
+.bgc[data-mode='card'] .bgc-shell {
   top: max(24px, calc(50% - 190px));
   right: max(16px, calc(50% - 160px));
   bottom: max(24px, calc(50% - 190px));
@@ -620,9 +565,7 @@
 .bgc-card {
   opacity: 0;
   visibility: hidden;
-  transition:
-    opacity 160ms var(--ease-out),
-    visibility 0s linear 160ms;
+  transition: opacity 160ms var(--ease-out), visibility 0s linear 160ms;
 }
 
 .bgc-window[data-active],
@@ -630,9 +573,7 @@
 .bgc-card[data-active] {
   opacity: 1;
   visibility: visible;
-  transition:
-    opacity 360ms var(--ease-out),
-    visibility 0s;
+  transition: opacity 360ms var(--ease-out), visibility 0s;
 }
 
 .bgc-copy,
@@ -640,43 +581,26 @@
   opacity: 0;
   transform: translateY(8px);
   will-change: opacity, transform;
-  transition:
-    opacity 160ms var(--ease-out),
-    transform 160ms var(--ease-out);
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
 }
 
 [data-active] .bgc-copy,
 [data-active] .bgc-card-body {
   opacity: 1;
   transform: none;
-  transition:
-    opacity 480ms var(--ease-out) 60ms,
-    transform 640ms var(--ease-out) 60ms;
+  transition: opacity 480ms var(--ease-out) 60ms, transform 640ms var(--ease-out) 60ms;
 }
 
-.demo-container:has(> .bgc[data-clip="landing"])
-  > :not(.bgc):not(.docs-refresh) {
-  clip-path: inset(
-    calc(var(--bgc-y-top) + var(--bgc-bar) - 1px) calc(var(--bgc-x) + 0.5px)
-      calc(var(--bgc-y-bottom) + 0.5px) calc(var(--bgc-x) + 0.5px) round 0 0
-      calc(var(--bgc-radius) - 0.5px) calc(var(--bgc-radius) - 0.5px)
-  );
+.demo-container:has(> .bgc[data-clip='landing']) > :not(.bgc):not(.docs-refresh) {
+  clip-path: inset(calc(var(--bgc-y-top) + var(--bgc-bar) - 1px) calc(var(--bgc-x) + 0.5px) calc(var(--bgc-y-bottom) + 0.5px) calc(var(--bgc-x) + 0.5px) round 0 0 calc(var(--bgc-radius) - 0.5px) calc(var(--bgc-radius) - 0.5px));
 }
 
-.demo-container:has(> .bgc[data-clip="mobile"])
-  > :not(.bgc):not(.docs-refresh) {
-  clip-path: inset(
-    calc(50% - 417px * var(--bgc-phone-scale) - 1px)
-      calc(50% - 190px * var(--bgc-phone-scale) - 1px) round
-      calc(55px * var(--bgc-phone-scale) + 1px)
-  );
+.demo-container:has(> .bgc[data-clip='mobile']) > :not(.bgc):not(.docs-refresh) {
+  clip-path: inset(calc(50% - 417px * var(--bgc-phone-scale) - 1px) calc(50% - 190px * var(--bgc-phone-scale) - 1px) round calc(55px * var(--bgc-phone-scale) + 1px));
 }
 
-.demo-container:has(> .bgc[data-clip="card"]) > :not(.bgc):not(.docs-refresh) {
-  clip-path: inset(
-    calc(max(24px, calc(50% - 190px)) + 0.5px)
-      calc(max(16px, calc(50% - 160px)) + 0.5px) round 19.5px
-  );
+.demo-container:has(> .bgc[data-clip='card']) > :not(.bgc):not(.docs-refresh) {
+  clip-path: inset(calc(max(24px, calc(50% - 190px)) + 0.5px) calc(max(16px, calc(50% - 160px)) + 0.5px) round 19.5px);
 }
 
 .bgc-switch {
@@ -739,10 +663,7 @@
   color: var(--tool-muted);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    background-color var(--dur-menu) var(--ease-out),
-    color var(--dur-menu) var(--ease-out),
-    transform var(--dur-press) var(--ease-out);
+  transition: background-color var(--dur-menu) var(--ease-out), color var(--dur-menu) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 
 .bgc-switch-button:hover {
@@ -750,8 +671,8 @@
   color: var(--text-primary);
 }
 
-.bgc-switch-button[aria-pressed="true"],
-.bgc-switch-button[aria-pressed="true"]:hover {
+.bgc-switch-button[aria-pressed='true'],
+.bgc-switch-button[aria-pressed='true']:hover {
   background: transparent;
   color: var(--text-primary);
 }
@@ -761,7 +682,7 @@
 }
 
 .bgc-switch-button:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: var(--focus-ring);
   outline-offset: 1px;
 }
 

@@ -4,18 +4,9 @@
 
 .prop-table-frame {
   --prop-inset-background: var(--bg-body);
-  padding: 4px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
-  background: var(--surface-ghost-track);
-  box-shadow: var(--surface-ghost-highlight);
-}
-
-:root[data-theme="light"] .prop-table-frame {
-  --prop-inset-background: #ffffff;
-  border-color: var(--border-subtle);
-  background: #fafafa;
-  box-shadow: none;
+  padding: 6px;
+  border-radius: 22px;
+  background: var(--bg-card);
 }
 
 .prop-table-heading {
@@ -23,15 +14,15 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.55rem 0.75rem 0.7rem;
+  padding: 10px 14px 14px;
 }
 
 .prop-table-heading h2 {
   margin: 0;
   color: var(--section-heading);
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
 
 .prop-table-heading > span {
@@ -41,13 +32,12 @@
 }
 
 .prop-table-wrap {
-  border-radius: calc(var(--radius-lg) - 5px);
+  border-radius: 16px;
 }
 
 .prop-table-surface {
   overflow: hidden;
-  border: 1px solid var(--inset-border);
-  border-radius: calc(var(--radius-lg) - 5px);
+  border-radius: 16px;
   background: var(--prop-inset-background);
 }
 
@@ -55,7 +45,7 @@
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  font-family: "Geist", sans-serif;
+  font-family: 'Geist', sans-serif;
 }
 
 .prop-table caption {
@@ -117,7 +107,7 @@
 }
 
 .prop-type {
-  font-family: "Geist Mono", monospace;
+  font-family: 'Geist Mono', monospace;
   color: var(--code-type) !important;
   font-size: 0.75rem !important;
   overflow-wrap: anywhere;
@@ -125,7 +115,7 @@
 
 .prop-name,
 .prop-default {
-  font-family: "Geist Mono", monospace;
+  font-family: 'Geist Mono', monospace;
   font-size: 0.75rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -193,7 +183,7 @@
 }
 
 .prop-card-type {
-  font-family: "Geist Mono", monospace;
+  font-family: 'Geist Mono', monospace;
   color: var(--code-type);
   font-size: 0.6875rem;
   line-height: 1.4;
@@ -202,7 +192,7 @@
 }
 
 .prop-card-desc {
-  font-family: "Geist", sans-serif;
+  font-family: 'Geist', sans-serif;
   color: var(--text-muted);
   font-size: 0.8125rem;
   line-height: 1.5;
@@ -216,7 +206,7 @@
 }
 
 .prop-card-label {
-  font-family: "Geist", sans-serif;
+  font-family: 'Geist', sans-serif;
   color: var(--text-dimmed);
   font-size: 0.6875rem;
   font-weight: 500;

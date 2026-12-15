@@ -1,76 +1,99 @@
 <script lang="ts">
-	import ComponentMarquee from './ComponentMarquee.svelte';
-	import CategorySelector from './CategorySelector.svelte';
-	import VariantTabs from './VariantTabs.svelte';
-	import AITerminal from './AITerminal.svelte';
-	import StarCard from './StarCard.svelte';
-	import { COMPONENT_COUNT, CATEGORY_COUNT } from '../shared/catalog';
-	import { reveal } from '../shared/motion';
+	import type { Component } from 'svelte';
+	import Icon from '$lib/components/docs/preview/Icon.svelte';
+	import { GITHUB_URL } from '$lib/constants/site';
+	import { toolsLinkProps } from '$lib/utils/pro';
+	import { TOTAL_COMPONENTS } from '../shared/catalog';
+	import Collection from './Collection.svelte';
+	import Editors from './Editors.svelte';
+	import Discover from './Discover.svelte';
+	import Stack from './Stack.svelte';
+	import Connections from './Connections.svelte';
+	import Community from './Community.svelte';
 	import './Features.css';
 
-	const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
+	type Feature = { title: string; body: string; size: number; visual: Component; to: string; external?: boolean };
 
-	type CardKey = 'marquee' | 'orbit' | 'variants' | 'ai' | 'stars';
-
-	const CARDS: { key: CardKey; title: string; desc: string; span: number }[] = [
+	const FEATURES: Feature[] = [
 		{
-			key: 'marquee',
-			title: `${COMPONENT_COUNT}+ Components`,
-			desc: "Backgrounds, text effects, animations, creative UI components. The stuff you'd build from scratch, already done and battle-tested.",
-			span: 7
+			title: TOTAL_COMPONENTS + ' components',
+			body: 'Explore text animations, galleries, menus and interactive backgrounds.',
+			size: 5,
+			visual: Collection,
+			to: '/get-started/index'
 		},
 		{
-			key: 'orbit',
-			title: 'Well Organized',
-			desc: `${WORDS[CATEGORY_COUNT] ?? CATEGORY_COUNT} clear categories so you're not scrolling through a wall of unrelated stuff.`,
-			span: 5
+			title: 'Visual editors',
+			body: 'Make graphics, mockups and sounds in your browser.',
+			size: 3,
+			visual: Editors,
+			to: '/tools',
+			external: true
 		},
 		{
-			key: 'variants',
-			title: 'Svelte 5 + TypeScript',
-			desc: 'Every component is a single Svelte 5 file, typed with TypeScript and styled with Tailwind. Copy it in and it works.',
-			span: 4
+			title: 'Organized by category',
+			body: 'Browse by category or search by name, effect or interaction.',
+			size: 4,
+			visual: Discover,
+			to: '/get-started/index'
 		},
 		{
-			key: 'ai',
-			title: 'AI-Ready',
-			desc: 'The docs give you ready-to-use prompts. Works great with Cursor, Copilot, and v0. Describe what you need, drop it in, ship.',
-			span: 5
+			title: 'Pick your CLI',
+			body: 'Every component is TypeScript and Tailwind. Install it with shadcn or jsrepo.',
+			size: 4,
+			visual: Stack,
+			to: '/get-started/installation'
 		},
 		{
-			key: 'stars',
-			title: 'Growing Fast',
-			desc: "Svelte's newest creative component library. Star it on GitHub to follow along.",
-			span: 3
+			title: 'Use your coding agent',
+			body: 'Connect your editor to the registry or copy a prompt with your exact settings.',
+			size: 5,
+			visual: Connections,
+			to: '/get-started/mcp'
+		},
+		{
+			title: 'Open source',
+			body: 'Read the source, report a bug or contribute on GitHub.',
+			size: 3,
+			visual: Community,
+			to: GITHUB_URL,
+			external: true
 		}
 	];
+
+	const linkProps = (feature: Feature) =>
+		feature.to === GITHUB_URL
+			? { href: feature.to, target: '_blank', rel: 'noopener noreferrer' }
+			: feature.external
+				? toolsLinkProps(feature.to, 'landing-features')
+				: { href: feature.to };
 </script>
 
-<section class="ln-features-section">
+<section class="ln-features-section" aria-labelledby="features-title">
 	<div class="ln-features-inner">
-		<h2 class="ln-features-title">What's inside</h2>
-
+		<header class="ln-section-heading">
+			<h2 class="ln-features-title" id="features-title">What's inside</h2>
+			<p>Every component comes with an interactive preview, editable source and installation instructions.</p>
+		</header>
 		<div class="ln-features-grid">
-			{#each CARDS as card, i (card.key)}
-				<div class="ln-features-card ln-features-card--span-{card.span}" use:reveal={{ delay: i * 0.07 }}>
-					<div class="ln-features-card-visual">
-						{#if card.key === 'marquee'}
-							<ComponentMarquee />
-						{:else if card.key === 'orbit'}
-							<CategorySelector />
-						{:else if card.key === 'variants'}
-							<VariantTabs />
-						{:else if card.key === 'ai'}
-							<AITerminal />
-						{:else}
-							<StarCard />
-						{/if}
+			{#each FEATURES as feature (feature.title)}
+				{@const Visual = feature.visual}
+				<article class="ln-features-card" style="--cols: {feature.size}">
+					<div class="ln-features-art"><Visual /></div>
+					<div class="ln-features-caption">
+						<h3>
+							<a {...linkProps(feature)}>
+								{feature.title}
+								{#if feature.external}
+									<Icon name="ArrowUpRight" size={17} />
+								{:else}
+									<Icon name="ArrowRight" size={16} />
+								{/if}
+							</a>
+						</h3>
+						<p>{feature.body}</p>
 					</div>
-					<div class="ln-features-card-body">
-						<h3>{card.title}</h3>
-						<p>{card.desc}</p>
-					</div>
-				</div>
+				</article>
 			{/each}
 		</div>
 	</div>

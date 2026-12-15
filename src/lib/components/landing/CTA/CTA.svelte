@@ -3,52 +3,53 @@
 	import PackIcon from '../shared/PackIcon.svelte';
 	import { FiArrowRight } from 'svelte-icons-pack/fi';
 	import { theme } from '$lib/theme.svelte';
+	import { motion } from '$lib/motion.svelte';
 	import { TOTAL_COMPONENTS } from '../shared/catalog';
-	import { gradientWavesPresets, loadLibrary, type LibraryComponent } from '../shared/library';
-	import { observeNearOnce } from '../shared/motion';
+	import { gradientWavesPresets } from '../shared/library';
+	import { observeNearOnce, observeVisible } from '../shared/motion';
+	import { adaptiveQuality } from '../shared/adaptiveQuality.svelte';
+	import LandingWaves from '../Hero/LandingWaves.svelte';
 	import './CTA.css';
+
+	type Values = Record<string, unknown> & { horizonColor: string; waveColor: string };
 
 	let mounted = $state(false);
 	const light = $derived(mounted && theme.isLight);
 	let card = $state<HTMLDivElement | null>(null);
 	let near = $state(false);
-	let reducedMotion = $state(false);
-	let lite = $state(false);
-	let GradientWaves = $state<LibraryComponent | null>(null);
+	let visible = $state(false);
+	const reduced = $derived(motion.reduced);
+	const quality = adaptiveQuality(() => visible && !reduced);
+	const step = $derived(quality.step);
 
 	onMount(() => {
 		mounted = true;
-		reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	});
 
 	$effect(() => {
 		if (!card || near) return;
-		return observeNearOnce(card, () => (near = true));
+		return observeNearOnce(card, () => (near = true), '180px');
 	});
 
 	$effect(() => {
-		if (!near || reducedMotion) return;
-		lite = document.documentElement.hasAttribute('data-lite');
-		loadLibrary('Backgrounds/GradientWaves').then((component) => (GradientWaves = component));
+		if (!card) return;
+		return observeVisible(card, (value) => (visible = value), '0px');
 	});
 
-	const look = $derived(
+	const values = $derived(
 		gradientWavesPresets
-			? gradientWavesPresets.presetProps('dusk', { light, defaults: gradientWavesPresets.LOOK })
+			? ({
+					...gradientWavesPresets.presetProps('silk', { light, defaults: gradientWavesPresets.LOOK }),
+					tilt: 58
+				} as unknown as Values)
 			: null
 	);
 </script>
 
 <div class="ln-cta-card" bind:this={card}>
-	{#if near && !reducedMotion && GradientWaves && look}
+	{#if near && !reduced && values}
 		<div class="ln-cta-bg" aria-hidden="true">
-			<GradientWaves
-				{...look}
-				tilt={58}
-				dpr={lite ? 0.75 : 1.25}
-				quality={lite ? 'low' : 'medium'}
-				intro
-			/>
+			<LandingWaves {values} {step} {visible} />
 		</div>
 	{/if}
 	<h2 class="ln-cta-headline">Build something people remember.</h2>

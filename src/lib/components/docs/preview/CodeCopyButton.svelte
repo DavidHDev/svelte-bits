@@ -1,5 +1,6 @@
 <script lang="ts">
-	import Icon from './Icon.svelte';
+	import HugeiconsIcon from '$lib/components/common/HugeIcon.svelte';
+	import { Copy01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 
 	type Props = { codeString?: string };
 
@@ -31,6 +32,6 @@
 		title={copied ? 'Copied!' : 'Copy to clipboard'}
 		aria-label={copied ? 'Code copied to clipboard' : 'Copy code to clipboard'}
 	>
-		<Icon name={copied ? 'TbCheck' : 'TbCopy'} size={16} />
+		<HugeiconsIcon icon={copied ? Tick02Icon : Copy01Icon} size={15} strokeWidth={1.7} aria-hidden="true" />
 	</button>
 {/if}

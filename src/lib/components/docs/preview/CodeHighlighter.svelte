@@ -17,6 +17,8 @@
 	import ShikiCode from './ShikiCode.svelte';
 	import CodeCopyButton from './CodeCopyButton.svelte';
 	import Icon from './Icon.svelte';
+	import HugeiconsIcon from '$lib/components/common/HugeIcon.svelte';
+	import { ArrowDown01Icon } from '@hugeicons/core-free-icons';
 
 	type Props = {
 		language?: string;
@@ -38,11 +40,7 @@
 
 	const pathname = $derived(page.url.pathname);
 	const key = $derived(snippetId || hashSnippet(`${codeString}|${language}`));
-	let expanded = $state(false);
-
-	$effect.pre(() => {
-		expanded = routeExpansionState[pathname]?.[key] ?? false;
-	});
+	let expanded = $derived(routeExpansionState[pathname]?.[key] ?? false);
 
 	function toggle() {
 		expanded = !expanded;
@@ -76,8 +74,9 @@
 		{/if}
 
 		{#if shouldCollapse}
-			<button type="button" class="docs-expand-button" onclick={toggle}>
-				{expanded ? 'Collapse Snippet' : 'Expand Snippet'}
+			<button type="button" class="docs-expand-button" aria-expanded={expanded} onclick={toggle}>
+				{expanded ? 'Collapse snippet' : 'Expand snippet'}
+				<HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.8} aria-hidden="true" />
 			</button>
 		{/if}
 	</div>

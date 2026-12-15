@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { theme } from '$lib/theme.svelte';
+	import { motion } from '$lib/motion.svelte';
 	import { loadLibrary, type LibraryComponent } from '../shared/library';
 
 	const FONT = 'Geist, "Geist Sans", system-ui, sans-serif';
@@ -46,13 +47,13 @@
 	let LiveWaves = $state<LibraryComponent | null>(null);
 	let failed = $state(false);
 	let cellSize = $state(9);
-	let capabilities = $state({ gpu: false, fine: false, reduced: true });
+	let capabilities = $state({ gpu: false, fine: false });
 
 	const light = $derived(mounted && theme.isLight);
 	const color = $derived(light ? '#8b8783' : '#615e5b');
-	const hoverColor = $derived(light ? '#c2410c' : '#ffb089');
-	const backgroundColor = $derived(light ? '#f6f5f3' : '#181511');
-	const eligible = $derived(capabilities.gpu && !capabilities.reduced && !failed);
+	const hoverColor = $derived(light ? '#242427' : '#ebebed');
+	const backgroundColor = $derived(light ? '#f6f5f4' : '#1d1814');
+	const eligible = $derived(capabilities.gpu && capabilities.fine && !motion.reduced && !failed);
 	const handleError = () => (failed = true);
 
 	onMount(() => {
@@ -89,7 +90,7 @@
 		};
 		const observer = new ResizeObserver(update);
 		observer.observe(el);
-		document.fonts.ready.then(update);
+		if (document.fonts.status === 'loading') document.fonts.ready.then(update);
 		return () => {
 			cancelled = true;
 			observer.disconnect();
@@ -98,22 +99,18 @@
 
 	$effect(() => {
 		const pointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-		const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 		const update = () =>
 			(capabilities = {
 				gpu: Boolean(window.isSecureContext && (navigator as Navigator & { gpu?: unknown }).gpu),
-				fine: pointer.matches,
-				reduced: motion.matches
+				fine: pointer.matches
 			});
 		const updateVisibility = () => (pageVisible = !document.hidden);
 		update();
 		updateVisibility();
 		pointer.addEventListener('change', update);
-		motion.addEventListener('change', update);
 		document.addEventListener('visibilitychange', updateVisibility);
 		return () => {
 			pointer.removeEventListener('change', update);
-			motion.removeEventListener('change', update);
 			document.removeEventListener('visibilitychange', updateVisibility);
 		};
 	});
@@ -211,7 +208,7 @@
 			<rect width="100%" height="100%" fill="url(#{uid}-shapes)" mask="url(#{uid}-mask)" />
 		</g>
 	</svg>
-	{#if eligible && visible && LiveWaves && layout}
+	{#if eligible && LiveWaves && layout}
 		<div class="ln-footer-art-live" style={box}>
 			<LiveWaves
 				text={WORD}
@@ -231,7 +228,7 @@
 				glow={0}
 				intro={false}
 				paused={!visible || !pageVisible}
-				interactive={visible && pageVisible && capabilities.fine && !capabilities.reduced}
+				interactive={visible && pageVisible}
 				onError={handleError}
 			/>
 		</div>

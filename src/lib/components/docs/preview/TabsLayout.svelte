@@ -33,7 +33,8 @@
 	import TabsFooter from './TabsFooter.svelte';
 	import { tooltip } from './lib/tooltip';
 	import { observePreviewFrame, type PreviewFrame } from './lib/previewFrame';
-	import { demoModesFor, demoView } from './lib/demoModes';
+	import { demoModesFor, demoView, viewportIsNarrow } from './lib/demoModes';
+	import { motion } from '$lib/motion.svelte';
 	import { injectPropsIntoCode } from './lib/codeGeneration';
 	import { buildCompactPrompt, buildPrompt, copyText, openInAI, registryUrl, type PropRow } from './lib/aiExport';
 	import { cliCommandFor, installation } from './lib/installation.svelte';
@@ -57,7 +58,7 @@
 		code?: Snippet;
 		customize?: Snippet;
 		propTable?: Snippet;
-		propsState?: ComponentProps<Record<string, any>>;
+		propsState?: ComponentProps<Record<string, unknown>>;
 		demoOnlyProps?: string[];
 		computedProps?: Record<string, unknown>;
 		componentName?: string;
@@ -174,8 +175,8 @@
 		if (!favoriteKey) return;
 		const { saved } = toggleSavedComponent(favoriteKey);
 		isSaved = saved;
-		if (saved) toast.success(`Added <${displayName} /> to favorites`);
-		else toast.error(`Removed <${displayName} /> from favorites`);
+		const name = componentSEO?.heading ?? displayName;
+		toast.success(saved ? `Added ${name} to favorites` : `Removed ${name} from favorites`);
 	}
 
 	async function copyShareLink() {
@@ -254,7 +255,7 @@
 	let controlsSlot = $state<HTMLDivElement | null>(null);
 
 	let demoMode = $state(rememberedDemoMode);
-	let demoNarrow = $state(false);
+	let demoNarrow = $state(viewportIsNarrow());
 	let demoPresent = $state(false);
 	const setDemoMode = (value: string) => {
 		rememberedDemoMode = value;
@@ -281,6 +282,7 @@
 	});
 
 	$effect(() => {
+		void motion.reduced;
 		if (!canResize || !previewEl) {
 			frame = null;
 			return;
@@ -489,37 +491,35 @@
 						{/if}
 					</button>
 				{/snippet}
-				{#snippet children()}
-					{#if showFavorite}
-						<MenuGroup label="Page">
-							<button type="button" role="menuitem" data-part="item" class="docs-menu-item" onclick={toggleFavorite}>
-								<span class="docs-menu-icon" data-saved={isSaved ? '' : undefined}>
-									<HugeiconsIcon icon={FavouriteIcon} size={16} strokeWidth={1.6} aria-hidden="true" />
-								</span>
-								{favoriteLabel}
-							</button>
-							<button type="button" role="menuitem" data-part="item" class="docs-menu-item" onclick={copyShareLink}>
-								<span class="docs-menu-icon">
-									<HugeiconsIcon icon={Share08Icon} size={16} strokeWidth={1.6} aria-hidden="true" />
-								</span>
-								Copy share link
-							</button>
-						</MenuGroup>
-					{/if}
-					{#if hasAiExport}
-						<AIMenuSections {copyItems} {openItems} {done} />
-					{/if}
-					{#if showFullscreen}
-						<MenuGroup label="View">
-							<button type="button" role="menuitem" data-part="item" class="docs-menu-item" onclick={openFullscreen}>
-								<span class="docs-menu-icon">
-									<HugeiconsIcon icon={FullScreenIcon} size={16} strokeWidth={1.6} aria-hidden="true" />
-								</span>
-								Fullscreen
-							</button>
-						</MenuGroup>
-					{/if}
-				{/snippet}
+				{#if showFavorite}
+					<MenuGroup label="Page">
+						<button type="button" role="menuitem" data-part="item" class="docs-menu-item" onclick={toggleFavorite}>
+							<span class="docs-menu-icon" data-saved={isSaved ? '' : undefined}>
+								<HugeiconsIcon icon={FavouriteIcon} size={16} strokeWidth={1.6} aria-hidden="true" />
+							</span>
+							{favoriteLabel}
+						</button>
+						<button type="button" role="menuitem" data-part="item" class="docs-menu-item" onclick={copyShareLink}>
+							<span class="docs-menu-icon">
+								<HugeiconsIcon icon={Share08Icon} size={16} strokeWidth={1.6} aria-hidden="true" />
+							</span>
+							Copy share link
+						</button>
+					</MenuGroup>
+				{/if}
+				{#if hasAiExport}
+					<AIMenuSections {copyItems} {openItems} {done} />
+				{/if}
+				{#if showFullscreen}
+					<MenuGroup label="View">
+						<button type="button" role="menuitem" data-part="item" class="docs-menu-item" onclick={openFullscreen}>
+							<span class="docs-menu-icon">
+								<HugeiconsIcon icon={FullScreenIcon} size={16} strokeWidth={1.6} aria-hidden="true" />
+							</span>
+							Fullscreen
+						</button>
+					</MenuGroup>
+				{/if}
 			</DocsMenu>
 		{/if}
 	</div>
@@ -584,5 +584,7 @@
 		<ComponentPager {category} {subcategory} />
 	{/if}
 
-	<TabsFooter />
+	{#key motion.reduced}
+		<TabsFooter />
+	{/key}
 </div>

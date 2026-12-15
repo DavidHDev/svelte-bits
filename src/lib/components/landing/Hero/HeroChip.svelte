@@ -2,8 +2,9 @@
 	import { onMount } from 'svelte';
 	import { ArrowRight02Icon } from '@hugeicons/core-free-icons';
 	import HugeIcon from '$lib/components/common/HugeIcon.svelte';
+	import { motion } from '$lib/motion.svelte';
 	import { MICRO_COUNT, latestComponents } from '../shared/catalog';
-	import { prefersReducedMotion } from './hero';
+	import { observeVisible } from '../shared/motion';
 
 	const ITEMS = [
 		...latestComponents(3).map((item) => ({ label: item.name, to: item.path })),
@@ -12,6 +13,8 @@
 
 	const INTERVAL = 3200;
 
+	let chip = $state<HTMLAnchorElement | null>(null);
+	let visible = $state(false);
 	let roll = $state({ index: 0, previous: -1 });
 	let held = $state(false);
 	let widths = $state<number[]>([]);
@@ -26,7 +29,12 @@
 	});
 
 	$effect(() => {
-		if (held || prefersReducedMotion() || ITEMS.length < 2) return;
+		if (!chip) return;
+		return observeVisible(chip, (value) => (visible = value), '0px');
+	});
+
+	$effect(() => {
+		if (!visible || held || motion.reduced || ITEMS.length < 2) return;
 		const id = setInterval(() => {
 			roll = { index: (roll.index + 1) % ITEMS.length, previous: roll.index };
 		}, INTERVAL);
@@ -38,6 +46,7 @@
 
 {#if item}
 	<a
+		bind:this={chip}
 		href={item.to}
 		class="lh-chip"
 		onmouseenter={() => (held = true)}

@@ -1,7 +1,10 @@
 <script lang="ts">
 	import '../app.css';
+	import '$lib/css/toasts.css';
 	import type { Component } from 'svelte';
-	import { installThemeShortcut, theme } from '$lib/theme.svelte';
+	import { installThemeShortcut } from '$lib/theme.svelte';
+	import '$lib/motion.svelte';
+	import Icon from '$lib/components/docs/preview/Icon.svelte';
 
 	let { children } = $props();
 
@@ -16,16 +19,30 @@
 	});
 </script>
 
+{#snippet successIcon()}
+	<Icon name="Check" size={16} strokeWidth={2.2} />
+{/snippet}
+
+{#snippet errorIcon()}
+	<Icon name="LuCircleAlert" size={16} />
+{/snippet}
+
+{#snippet infoIcon()}
+	<Icon name="LuInfo" size={16} />
+{/snippet}
+
 {@render children()}
 
 {#if Toaster}
 	<Toaster
+		class="rb-toasts"
 		position="bottom-right"
+		offset="32px"
+		expand
+		gap={8}
 		visibleToasts={2}
-		theme={theme.colorMode}
-		toastOptions={{
-			style:
-				'font-size:12px;border-radius:0.75rem;border:1px solid var(--border-primary);color:var(--text-primary);background-color:var(--bg-card);text-align:center;'
-		}}
+		{successIcon}
+		{errorIcon}
+		{infoIcon}
 	/>
 {/if}
